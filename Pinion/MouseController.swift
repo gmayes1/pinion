@@ -21,6 +21,8 @@ final class MouseController {
     private(set) var smartShift: SmartShift?
     private(set) var wheelInverted: Bool?
     private(set) var thumbwheelInverted: Bool?
+    private(set) var smoothScrolling: Bool?
+    var scrollSpeed: Double { settings.scrollSpeed ?? SmoothScroller.Tuning().pointsPerDetent }
     private(set) var controls: [Control] = []
     private(set) var settings = MouseSettings()
     private(set) var lastError: String?
@@ -42,10 +44,14 @@ final class MouseController {
     @ObservationIgnored private var link: Link?
     @ObservationIgnored private var pressed: Set<UInt16> = []
     @ObservationIgnored private var travel: (dx: Int, dy: Int)?
+    @ObservationIgnored private let scroller = SmoothScroller()
+    @ObservationIgnored private var wheelMultiplier = 1
+    @ObservationIgnored private var naturalScrolling = true
     @ObservationIgnored private var wakeObserver: (any NSObjectProtocol)?
 
     func start() {
         guard receivers == nil else { return }
+        naturalScrolling = UserDefaults(suiteName: UserDefaults.globalDomain)?.object(forKey: "com.apple.swipescrolldirection") as? Bool ?? true
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reconnectSoon() }
         }
@@ -56,7 +62,7 @@ final class MouseController {
     var isConnected: Bool { status == .connected }
 
     var needsEventAccess: Bool {
-        !canPostEvents && (Array(settings.buttons.values) + Array((settings.swipes ?? [:]).values)).contains(where: \.needsEventAccess)
+        !canPostEvents && (settings.smoothScrolling == true || (Array(settings.buttons.values) + Array((settings.swipes ?? [:]).values)).contains(where: \.needsEventAccess))
     }
 
     func requestEventAccess() {
@@ -75,6 +81,7 @@ final class MouseController {
 
     func refresh() {
         canPostEvents = CGPreflightPostEventAccess()
+        naturalScrolling = UserDefaults(suiteName: UserDefaults.globalDomain)?.object(forKey: "com.apple.swipescrolldirection") as? Bool ?? true
         guard let device, isConnected else { return }
         Task { await readState(from: device) }
     }
@@ -92,6 +99,13 @@ final class MouseController {
     func setWheelInverted(_ value: Bool) { update { $0.wheelInverted = value } }
 
     func setThumbwheelInverted(_ value: Bool) { update { $0.thumbwheelInverted = value } }
+
+    func setSmoothScrolling(_ value: Bool) {
+        update { $0.smoothScrolling = value }
+        if value, !canPostEvents { requestEventAccess() }
+    }
+
+    func setScrollSpeed(_ value: Double) { update { $0.scrollSpeed = value } }
 
     func action(for control: Control) -> ButtonAction { settings.buttons[control.id] ?? .system }
 
@@ -183,13 +197,19 @@ final class MouseController {
             if let shift = settings.smartShift, device.supports(.smartShift) {
                 try await device.setSmartShift(SmartShift(freeSpin: false, threshold: shift.enabled ? UInt8(clamping: shift.threshold) : SmartShift.alwaysRatchet))
             }
-            if let inverted = settings.wheelInverted, device.supports(.hiResWheel) {
+            if device.supports(.hiResWheel), settings.wheelInverted != nil || settings.smoothScrolling != nil {
+                let smooth = settings.smoothScrolling ?? false
                 var mode = try await device.wheelMode()
-                if mode.inverted != inverted {
-                    mode.inverted = inverted
-                    try await device.setWheelMode(mode)
-                }
+                let original = mode
+                mode.diverted = smooth
+                mode.highResolution = smooth
+                mode.inverted = smooth ? false : (settings.wheelInverted ?? mode.inverted)
+                if mode != original { try await device.setWheelMode(mode) }
+                wheelMultiplier = try await device.wheelCapability().multiplier
+                scroller.detentUnits = Double(wheelMultiplier)
+                if !smooth { scroller.stop() }
             }
+            scroller.tuning.pointsPerDetent = settings.scrollSpeed ?? SmoothScroller.Tuning().pointsPerDetent
             if let inverted = settings.thumbwheelInverted, device.supports(.thumbwheel) {
                 try await device.setThumbwheelInverted(inverted)
             }
@@ -219,7 +239,10 @@ final class MouseController {
         if device.supports(.unifiedBattery) { battery = try? await device.battery() }
         if device.supports(.adjustableDPI) { dpi = try? await device.dpi() }
         if device.supports(.smartShift) { smartShift = try? await device.smartShift() }
-        if device.supports(.hiResWheel) { wheelInverted = (try? await device.wheelCanInvert()) == true ? (try? await device.wheelMode())?.inverted : nil }
+        if device.supports(.hiResWheel), (try? await device.wheelCapability())?.canInvert == true, let mode = try? await device.wheelMode() {
+            wheelInverted = mode.diverted ? (settings.wheelInverted ?? false) : mode.inverted
+            smoothScrolling = mode.diverted
+        }
         if device.supports(.thumbwheel) { thumbwheelInverted = try? await device.thumbwheelInverted() }
         log.notice("state battery=\(self.battery?.percent ?? -1) dpi=\(self.dpi ?? -1) range=\(self.dpiRange?.minimum ?? -1)-\(self.dpiRange?.maximum ?? -1) smartShift=\(String(describing: self.smartShift), privacy: .public) wheelInverted=\(String(describing: self.wheelInverted), privacy: .public) thumbInverted=\(String(describing: self.thumbwheelInverted), privacy: .public) controls=\(self.controls.map(\.name).joined(separator: ","), privacy: .public)")
     }
@@ -248,6 +271,7 @@ final class MouseController {
             if message.payload[0] & 0x40 != 0 {
                 status = .asleep(device.name)
                 pressed = []
+                scroller.stop()
             } else {
                 reconnectSoon()
             }
@@ -279,6 +303,16 @@ final class MouseController {
                 }
             }
             pressed = now
+        case .hiResWheel where message.function == 0:
+            guard smoothScrolling == true else { break }
+            guard canPostEvents || CGPreflightPostEventAccess() else {
+                lastError = "Smooth scrolling needs permission to send scroll events. Turn on Pinion in System Settings › Privacy & Security › Accessibility."
+                break
+            }
+            let movement = Device.wheelMovement(message)
+            let units = movement.highResolution ? movement.units : movement.units * wheelMultiplier
+            let direction = (naturalScrolling ? -1 : 1) * ((settings.wheelInverted ?? false) ? -1 : 1)
+            scroller.wheel(units * direction)
         case .reprogControls where message.function == 1:
             guard let current = travel else { break }
             let motion = Device.rawMotion(message)

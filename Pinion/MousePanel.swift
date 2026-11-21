@@ -95,6 +95,12 @@ struct MousePanel: View {
                     ThresholdSlider(threshold: Int(shift.threshold)) { mouse.setSmartShift(threshold: $0) }
                 }
             }
+            if let smooth = mouse.smoothScrolling {
+                Toggle("Smooth scrolling", isOn: Binding(get: { smooth }, set: { mouse.setSmoothScrolling($0) }))
+                if smooth {
+                    ScrollSpeedSlider(speed: mouse.scrollSpeed) { mouse.setScrollSpeed($0) }
+                }
+            }
             if let inverted = mouse.wheelInverted {
                 Toggle("Reverse scroll wheel", isOn: Binding(get: { inverted }, set: { mouse.setWheelInverted($0) }))
             }
@@ -121,15 +127,16 @@ struct MousePanel: View {
                         }
                     }
                 }
-                if mouse.needsEventAccess {
-                    Button("Allow Pinion to send shortcuts…") { mouse.requestEventAccess() }
-                }
+
             }
         }
     }
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if mouse.isConnected, mouse.needsEventAccess {
+                Button("Allow Pinion to send scrolling and shortcuts…") { mouse.requestEventAccess() }
+            }
             if let error = mouse.lastError {
                 Text(error).font(.caption).foregroundStyle(.red)
             }
@@ -187,6 +194,27 @@ private struct ThresholdSlider: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .frame(width: 28, alignment: .trailing)
+            }
+        }
+    }
+}
+
+private struct ScrollSpeedSlider: View {
+    let speed: Double
+    let commit: (Double) -> Void
+    @State private var value: Double?
+
+    var body: some View {
+        LabeledContent("Scroll distance") {
+            HStack(spacing: 6) {
+                Image(systemName: "tortoise").foregroundStyle(.secondary)
+                Slider(value: Binding(get: { value ?? speed }, set: { value = $0 }), in: 16...160) { editing in
+                    if !editing, let value {
+                        commit(value.rounded())
+                        self.value = nil
+                    }
+                }
+                Image(systemName: "hare").foregroundStyle(.secondary)
             }
         }
     }

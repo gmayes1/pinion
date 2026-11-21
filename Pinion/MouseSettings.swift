@@ -7,6 +7,8 @@ struct MouseSettings: Codable, Equatable {
     var thumbwheelInverted: Bool?
     var buttons: [UInt16: ButtonAction] = [:]
     var swipes: [SwipeDirection: ButtonAction]?
+    var smoothScrolling: Bool?
+    var scrollSpeed: Double?
 
     struct SmartShiftSetting: Codable, Equatable {
         var enabled: Bool

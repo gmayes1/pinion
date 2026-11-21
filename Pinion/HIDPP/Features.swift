@@ -63,8 +63,14 @@ nonisolated struct SmartShift: Sendable, Equatable {
 nonisolated struct WheelMode: Sendable, Equatable {
     var raw: UInt8
 
-    var diverted: Bool { raw & 0x01 != 0 }
-    var highResolution: Bool { raw & 0x02 != 0 }
+    var diverted: Bool {
+        get { raw & 0x01 != 0 }
+        set { raw = newValue ? raw | 0x01 : raw & ~0x01 }
+    }
+    var highResolution: Bool {
+        get { raw & 0x02 != 0 }
+        set { raw = newValue ? raw | 0x02 : raw & ~0x02 }
+    }
     var inverted: Bool {
         get { raw & 0x04 != 0 }
         set { raw = newValue ? raw | 0x04 : raw & ~0x04 }
@@ -131,8 +137,13 @@ nonisolated extension Device {
         try await call(.smartShift, 1, [value.freeSpin ? 1 : 2, value.threshold, 0])
     }
 
-    func wheelCanInvert() async throws -> Bool {
-        try await call(.hiResWheel, 0)[1] & 0x08 != 0
+    func wheelCapability() async throws -> (multiplier: Int, canInvert: Bool) {
+        let reply = try await call(.hiResWheel, 0)
+        return (max(Int(reply[0]), 1), reply[1] & 0x08 != 0)
+    }
+
+    static func wheelMovement(_ message: Message) -> (units: Int, highResolution: Bool) {
+        (Int(Int16(bitPattern: message.uint16(at: 1))), message[0] & 0x10 != 0)
     }
 
     func wheelMode() async throws -> WheelMode {
