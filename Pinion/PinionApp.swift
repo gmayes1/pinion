@@ -8,14 +8,15 @@ struct PinionApp: App {
         MenuBarExtra {
             MousePanel(mouse: mouse)
         } label: {
-            Group {
-                if let battery = mouse.battery, mouse.isConnected {
-                    Text("\(Image(systemName: "computermouse.fill")) \(battery.percent)%")
-                } else {
-                    Image(systemName: "computermouse")
-                }
-            }
-            .task { mouse.start() }
+            let battery = mouse.isConnected ? mouse.battery : nil
+            let charging = battery?.charging == .charging || battery?.charging == .chargingSlowly
+            Image(nsImage: MenuBarIcon.image(
+                level: battery.map { Double($0.percent) / 100 },
+                charging: charging,
+                label: battery.flatMap { $0.percent <= 20 && !charging ? "\($0.percent)%" : nil }
+            ))
+            .accessibilityLabel(battery.map { "Mouse battery \($0.percent)%" } ?? "Pinion")
+.task { mouse.start() }
         }
         .menuBarExtraStyle(.window)
     }

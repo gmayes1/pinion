@@ -3,6 +3,7 @@ import CoreGraphics
 
 enum ButtonAction: String, Codable, CaseIterable, Identifiable, Sendable {
     case system
+    case findPointer
     case missionControl
     case appWindows
     case showDesktop
@@ -20,6 +21,7 @@ enum ButtonAction: String, Codable, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .system: "Default"
+        case .findPointer: "Find my pointer"
         case .missionControl: "Mission Control"
         case .appWindows: "App windows"
         case .showDesktop: "Show desktop"
@@ -44,7 +46,7 @@ enum ButtonAction: String, Codable, CaseIterable, Identifiable, Sendable {
         case .screenshot: (0x17, [.maskCommand, .maskShift])
         case .desktopLeft: (0x7B, [.maskControl, .maskSecondaryFn])
         case .desktopRight: (0x7C, [.maskControl, .maskSecondaryFn])
-        case .system, .missionControl, .appWindows, .showDesktop: nil
+        case .system, .findPointer, .missionControl, .appWindows, .showDesktop: nil
         }
     }
 
@@ -54,6 +56,7 @@ enum ButtonAction: String, Codable, CaseIterable, Identifiable, Sendable {
     func perform() -> Bool {
         switch self {
         case .system: return true
+        case .findPointer: PointerFinder.shared.show()
         case .missionControl: openMissionControl([])
         case .appWindows: openMissionControl(["2"])
         case .showDesktop: openMissionControl(["1"])
