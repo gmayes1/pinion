@@ -50,19 +50,22 @@ enum ButtonAction: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var needsEventAccess: Bool { shortcut != nil }
 
-    func perform() {
+    @discardableResult
+    func perform() -> Bool {
         switch self {
+        case .system: return true
         case .missionControl: openMissionControl([])
         case .appWindows: openMissionControl(["2"])
         case .showDesktop: openMissionControl(["1"])
         default:
-            guard let shortcut, CGPreflightPostEventAccess() else { return }
+            guard let shortcut, CGPreflightPostEventAccess() else { return false }
             for down in [true, false] {
                 let event = CGEvent(keyboardEventSource: nil, virtualKey: shortcut.key, keyDown: down)
                 event?.flags = shortcut.flags
                 event?.post(tap: .cghidEventTap)
             }
         }
+        return true
     }
 
     private func openMissionControl(_ arguments: [String]) {

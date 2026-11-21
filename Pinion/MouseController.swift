@@ -61,6 +61,16 @@ final class MouseController {
 
     func requestEventAccess() {
         canPostEvents = CGRequestPostEventAccess() || CGPreflightPostEventAccess()
+        if !canPostEvents, let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    private func run(_ action: ButtonAction?) {
+        guard let action, !action.perform() else { return }
+        canPostEvents = false
+        lastError = "\(action.title) needs permission to send keystrokes. Turn on Pinion in System Settings › Privacy & Security › Accessibility."
+        log.error("\(action.rawValue, privacy: .public) skipped: no permission to post events")
     }
 
     func refresh() {
@@ -255,7 +265,7 @@ final class MouseController {
                 if control == Control.gestureButton, swipes {
                     travel = (0, 0)
                 } else {
-                    settings.buttons[control]?.perform()
+                    run(settings.buttons[control])
                 }
             }
             if pressed.contains(Control.gestureButton), !now.contains(Control.gestureButton), let travel {
@@ -263,9 +273,9 @@ final class MouseController {
                 let threshold = max(40, (dpi ?? 1000) / 12)
                 if let direction = SwipeDirection.resolve(dx: travel.dx, dy: travel.dy, threshold: threshold) {
                     log.notice("swipe \(direction.rawValue, privacy: .public) dx=\(travel.dx) dy=\(travel.dy)")
-                    settings.swipes?[direction]?.perform()
+                    run(settings.swipes?[direction])
                 } else {
-                    settings.buttons[Control.gestureButton]?.perform()
+                    run(settings.buttons[Control.gestureButton])
                 }
             }
             pressed = now
