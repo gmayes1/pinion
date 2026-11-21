@@ -109,8 +109,16 @@ struct MousePanel: View {
         if !mouse.controls.isEmpty {
             Section("Buttons") {
                 ForEach(mouse.controls) { control in
-                    Picker(control.name, selection: Binding(get: { mouse.action(for: control) }, set: { mouse.setAction($0, for: control) })) {
+                    Picker(control.id == Control.gestureButton ? "Gesture button: tap" : control.name, selection: Binding(get: { mouse.action(for: control) }, set: { mouse.setAction($0, for: control) })) {
                         ForEach(ButtonAction.allCases) { Text($0.title).tag($0) }
+                    }
+                    if control.id == Control.gestureButton {
+                        ForEach(SwipeDirection.allCases) { direction in
+                            Picker("Hold and swipe \(direction.rawValue)", selection: Binding(get: { mouse.swipeAction(direction) }, set: { mouse.setSwipeAction($0, for: direction) })) {
+                                Text("Nothing").tag(ButtonAction.system)
+                                ForEach(ButtonAction.allCases.filter { $0 != .system }) { Text($0.title).tag($0) }
+                            }
+                        }
                     }
                 }
                 if mouse.needsEventAccess {

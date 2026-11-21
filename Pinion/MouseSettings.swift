@@ -6,10 +6,21 @@ struct MouseSettings: Codable, Equatable {
     var wheelInverted: Bool?
     var thumbwheelInverted: Bool?
     var buttons: [UInt16: ButtonAction] = [:]
+    var swipes: [SwipeDirection: ButtonAction]?
 
     struct SmartShiftSetting: Codable, Equatable {
         var enabled: Bool
         var threshold: Int
+    }
+
+    struct Reporting: Equatable {
+        var diverted: Bool
+        var rawMotion: Bool
+    }
+
+    func reporting(for control: UInt16) -> Reporting {
+        let swipes = control == Control.gestureButton && !(self.swipes ?? [:]).isEmpty
+        return Reporting(diverted: buttons[control] != nil || swipes, rawMotion: swipes)
     }
 
     static func load(for device: String) -> MouseSettings {

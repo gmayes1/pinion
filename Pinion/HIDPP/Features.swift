@@ -71,7 +71,20 @@ nonisolated struct WheelMode: Sendable, Equatable {
     }
 }
 
+nonisolated enum SwipeDirection: String, Codable, CaseIterable, Sendable, Identifiable {
+    case up, down, left, right
+
+    var id: Self { self }
+
+    static func resolve(dx: Int, dy: Int, threshold: Int) -> SwipeDirection? {
+        guard max(abs(dx), abs(dy)) >= threshold else { return nil }
+        return abs(dx) > abs(dy) ? (dx < 0 ? .left : .right) : (dy < 0 ? .up : .down)
+    }
+}
+
 nonisolated struct Control: Sendable, Equatable, Identifiable {
+    static let gestureButton: UInt16 = 0x00C3
+
     var id: UInt16
     var divertable: Bool
 
@@ -148,11 +161,22 @@ nonisolated extension Device {
         return controls
     }
 
-    func setDiverted(_ control: UInt16, _ diverted: Bool) async throws {
-        try await call(.reprogControls, 3, control.bytes + [diverted ? 0x03 : 0x02, 0, 0])
+    func setReporting(_ control: UInt16, diverted: Bool, rawMotion: Bool) async throws {
+        var flags: UInt8 = 0x02 | (diverted ? 0x01 : 0)
+        if rawMotion || control == Control.gestureButton { flags |= 0x20 | (rawMotion ? 0x10 : 0) }
+        try await call(.reprogControls, 3, control.bytes + [flags, 0, 0])
+    }
+
+    func reporting(_ control: UInt16) async throws -> (diverted: Bool, rawMotion: Bool) {
+        let flags = try await call(.reprogControls, 2, control.bytes)[2]
+        return (flags & 0x01 != 0, flags & 0x10 != 0)
     }
 
     static func pressedControls(_ message: Message) -> Set<UInt16> {
         Set(stride(from: 0, to: 8, by: 2).map { message.uint16(at: $0) }.filter { $0 != 0 })
+    }
+
+    static func rawMotion(_ message: Message) -> (dx: Int, dy: Int) {
+        (Int(Int16(bitPattern: message.uint16(at: 0))), Int(Int16(bitPattern: message.uint16(at: 2))))
     }
 }

@@ -45,6 +45,26 @@ struct MessageTests {
         #expect(Device.pressedControls(event) == [0xC3, 0x53])
     }
 
+    @Test(arguments: [
+        (0, -200, SwipeDirection?.some(.up)), (10, 150, .down), (-120, 30, .left), (300, -40, .right), (20, -30, nil),
+    ])
+    func `swipes resolve to the dominant direction`(dx: Int, dy: Int, expected: SwipeDirection?) {
+        #expect(SwipeDirection.resolve(dx: dx, dy: dy, threshold: 100) == expected)
+    }
+
+    @Test func `raw motion decodes signed deltas`() throws {
+        let event = try #require(Message(report: [0x11, 3, 0x09, 0x10, 0xFF, 0xF6, 0x00, 0x05] + Array(repeating: 0, count: 12)))
+        #expect(Device.rawMotion(event) == (-10, 5))
+    }
+
+    @Test func `gesture button with swipes diverts raw motion`() {
+        var settings = MouseSettings()
+        #expect(settings.reporting(for: Control.gestureButton) == .init(diverted: false, rawMotion: false))
+        settings.swipes = [.up: .missionControl]
+        #expect(settings.reporting(for: Control.gestureButton) == .init(diverted: true, rawMotion: true))
+        #expect(settings.reporting(for: 0x53) == .init(diverted: false, rawMotion: false))
+    }
+
     @Test func `wheel invert bit preserves other bits`() {
         var mode = WheelMode(raw: 0x02)
         mode.inverted = true

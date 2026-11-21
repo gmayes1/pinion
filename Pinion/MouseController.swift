@@ -41,6 +41,7 @@ final class MouseController {
     @ObservationIgnored private var listener: Task<Void, Never>?
     @ObservationIgnored private var link: Link?
     @ObservationIgnored private var pressed: Set<UInt16> = []
+    @ObservationIgnored private var travel: (dx: Int, dy: Int)?
     @ObservationIgnored private var wakeObserver: (any NSObjectProtocol)?
 
     func start() {
@@ -54,7 +55,9 @@ final class MouseController {
 
     var isConnected: Bool { status == .connected }
 
-    var needsEventAccess: Bool { !canPostEvents && settings.buttons.values.contains(where: \.needsEventAccess) }
+    var needsEventAccess: Bool {
+        !canPostEvents && (Array(settings.buttons.values) + Array((settings.swipes ?? [:]).values)).contains(where: \.needsEventAccess)
+    }
 
     func requestEventAccess() {
         canPostEvents = CGRequestPostEventAccess() || CGPreflightPostEventAccess()
@@ -84,6 +87,17 @@ final class MouseController {
 
     func setAction(_ action: ButtonAction, for control: Control) {
         update { $0.buttons[control.id] = action == .system ? nil : action }
+        if action.needsEventAccess, !canPostEvents { requestEventAccess() }
+    }
+
+    func swipeAction(_ direction: SwipeDirection) -> ButtonAction { settings.swipes?[direction] ?? .system }
+
+    func setSwipeAction(_ action: ButtonAction, for direction: SwipeDirection) {
+        update {
+            var swipes = $0.swipes ?? [:]
+            swipes[direction] = action == .system ? nil : action
+            $0.swipes = swipes.isEmpty ? nil : swipes
+        }
         if action.needsEventAccess, !canPostEvents { requestEventAccess() }
     }
 
@@ -171,11 +185,16 @@ final class MouseController {
             }
             if device.supports(.reprogControls) {
                 for control in controls {
-                    let diverted = settings.buttons[control.id] != nil
-                    let wasDiverted = previous.map { $0.buttons[control.id] != nil }
-                    if wasDiverted != diverted, diverted || wasDiverted != nil {
-                        try await device.setDiverted(control.id, diverted)
+                    let wanted = settings.reporting(for: control.id)
+                    let before = previous?.reporting(for: control.id)
+                    let isDefault = !wanted.diverted && !wanted.rawMotion
+                    if before != wanted, !(before == nil && isDefault) {
+                        try await device.setReporting(control.id, diverted: wanted.diverted, rawMotion: wanted.rawMotion)
                     }
+                }
+                if controls.contains(where: { $0.id == Control.gestureButton }) {
+                    let actual = try await device.reporting(Control.gestureButton)
+                    log.notice("gesture button diverted=\(actual.diverted) rawMotion=\(actual.rawMotion)")
                 }
             }
             lastError = nil
@@ -231,10 +250,29 @@ final class MouseController {
             reconnectSoon()
         case .reprogControls where message.function == 0:
             let now = Device.pressedControls(message)
+            let swipes = settings.reporting(for: Control.gestureButton).rawMotion
             for control in now.subtracting(pressed) {
-                settings.buttons[control]?.perform()
+                if control == Control.gestureButton, swipes {
+                    travel = (0, 0)
+                } else {
+                    settings.buttons[control]?.perform()
+                }
+            }
+            if pressed.contains(Control.gestureButton), !now.contains(Control.gestureButton), let travel {
+                self.travel = nil
+                let threshold = max(40, (dpi ?? 1000) / 12)
+                if let direction = SwipeDirection.resolve(dx: travel.dx, dy: travel.dy, threshold: threshold) {
+                    log.notice("swipe \(direction.rawValue, privacy: .public) dx=\(travel.dx) dy=\(travel.dy)")
+                    settings.swipes?[direction]?.perform()
+                } else {
+                    settings.buttons[Control.gestureButton]?.perform()
+                }
             }
             pressed = now
+        case .reprogControls where message.function == 1:
+            guard let current = travel else { break }
+            let motion = Device.rawMotion(message)
+            travel = (current.dx + motion.dx, current.dy + motion.dy)
         default:
             break
         }

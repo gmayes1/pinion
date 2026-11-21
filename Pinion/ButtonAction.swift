@@ -6,6 +6,8 @@ enum ButtonAction: String, Codable, CaseIterable, Identifiable, Sendable {
     case missionControl
     case appWindows
     case showDesktop
+    case desktopLeft
+    case desktopRight
     case back
     case forward
     case previousTab
@@ -21,6 +23,8 @@ enum ButtonAction: String, Codable, CaseIterable, Identifiable, Sendable {
         case .missionControl: "Mission Control"
         case .appWindows: "App windows"
         case .showDesktop: "Show desktop"
+        case .desktopLeft: "Desktop on the left"
+        case .desktopRight: "Desktop on the right"
         case .back: "Back"
         case .forward: "Forward"
         case .previousTab: "Previous tab"
@@ -38,6 +42,8 @@ enum ButtonAction: String, Codable, CaseIterable, Identifiable, Sendable {
         case .nextTab: (0x30, .maskControl)
         case .spotlight: (0x31, .maskCommand)
         case .screenshot: (0x17, [.maskCommand, .maskShift])
+        case .desktopLeft: (0x7B, [.maskControl, .maskSecondaryFn])
+        case .desktopRight: (0x7C, [.maskControl, .maskSecondaryFn])
         case .system, .missionControl, .appWindows, .showDesktop: nil
         }
     }
