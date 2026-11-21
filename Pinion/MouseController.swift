@@ -1,0 +1,254 @@
+import AppKit
+import CoreHID
+import Observation
+import os
+import ServiceManagement
+
+@Observable
+final class MouseController {
+    enum Status: Equatable {
+        case searching
+        case asleep(String)
+        case connected
+        case failed(String)
+    }
+
+    private(set) var status: Status = .searching
+    private(set) var device: Device?
+    private(set) var battery: Battery?
+    private(set) var dpiRange: DPIRange?
+    private(set) var dpi: Int?
+    private(set) var smartShift: SmartShift?
+    private(set) var wheelInverted: Bool?
+    private(set) var thumbwheelInverted: Bool?
+    private(set) var controls: [Control] = []
+    private(set) var settings = MouseSettings()
+    private(set) var lastError: String?
+    private(set) var canPostEvents = CGPreflightPostEventAccess()
+    var launchesAtLogin: Bool {
+        get { SMAppService.mainApp.status == .enabled }
+        set {
+            do {
+                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            } catch {
+                lastError = error.localizedDescription
+            }
+        }
+    }
+
+    @ObservationIgnored private let log = Logger(subsystem: "com.maderastudios.pinion", category: "mouse")
+    @ObservationIgnored private var receivers: Task<Void, Never>?
+    @ObservationIgnored private var listener: Task<Void, Never>?
+    @ObservationIgnored private var link: Link?
+    @ObservationIgnored private var pressed: Set<UInt16> = []
+    @ObservationIgnored private var wakeObserver: (any NSObjectProtocol)?
+
+    func start() {
+        guard receivers == nil else { return }
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reconnectSoon() }
+        }
+        log.notice("starting")
+        receivers = Task { await watchReceivers() }
+    }
+
+    var isConnected: Bool { status == .connected }
+
+    var needsEventAccess: Bool { !canPostEvents && settings.buttons.values.contains(where: \.needsEventAccess) }
+
+    func requestEventAccess() {
+        canPostEvents = CGRequestPostEventAccess() || CGPreflightPostEventAccess()
+    }
+
+    func refresh() {
+        canPostEvents = CGPreflightPostEventAccess()
+        guard let device, isConnected else { return }
+        Task { await readState(from: device) }
+    }
+
+    func setDPI(_ value: Int) {
+        let value = dpiRange?.nearest(to: value) ?? value
+        update { $0.dpi = value }
+    }
+
+    func setSmartShift(enabled: Bool? = nil, threshold: Int? = nil) {
+        let current = settings.smartShift ?? .init(enabled: smartShift?.enabled ?? true, threshold: Int(smartShift?.threshold ?? 10))
+        update { $0.smartShift = .init(enabled: enabled ?? current.enabled, threshold: threshold ?? current.threshold) }
+    }
+
+    func setWheelInverted(_ value: Bool) { update { $0.wheelInverted = value } }
+
+    func setThumbwheelInverted(_ value: Bool) { update { $0.thumbwheelInverted = value } }
+
+    func action(for control: Control) -> ButtonAction { settings.buttons[control.id] ?? .system }
+
+    func setAction(_ action: ButtonAction, for control: Control) {
+        update { $0.buttons[control.id] = action == .system ? nil : action }
+        if action.needsEventAccess, !canPostEvents { requestEventAccess() }
+    }
+
+    private func update(_ change: (inout MouseSettings) -> Void) {
+        let previous = settings
+        change(&settings)
+        guard let device else { return }
+        settings.save(for: device.name)
+        Task { await apply(settings, to: device, previous: previous) }
+    }
+
+    private func watchReceivers() async {
+        let manager = HIDDeviceManager()
+        let criteria = HIDDeviceManager.DeviceMatchingCriteria(primaryUsage: HIDUsage(page: 0xFF00, usage: nil), vendorID: 0x046D)
+        do {
+            for try await note in await manager.monitorNotifications(matchingCriteria: [criteria]) {
+                switch note {
+                case .deviceMatched(let reference):
+                    log.notice("receiver matched")
+                    guard link == nil, let client = HIDDeviceClient(deviceReference: reference) else { continue }
+                    let link = Link(client: client)
+                    self.link = link
+                    await link.open()
+                    listen(to: link)
+                    await connect(over: link)
+                case .deviceRemoved:
+                    await link?.close()
+                    link = nil
+                    device = nil
+                    status = .searching
+                @unknown default:
+                    break
+                }
+            }
+        } catch {
+            status = .failed(error.localizedDescription)
+        }
+    }
+
+    private func connect(over link: Link) async {
+        for index: UInt8 in 1...6 {
+            do {
+                let candidate = try await Device.connect(link: link, index: index)
+                guard candidate.kind == .mouse || candidate.kind == .trackball else { continue }
+                device = candidate
+                settings = MouseSettings.load(for: candidate.name)
+                status = .connected
+                log.notice("connected \(candidate.name, privacy: .public) on slot \(index)")
+                await configure(candidate)
+                return
+            } catch let error as DeviceError where error.isOffline {
+                continue
+            } catch {
+                log.error("slot \(index): \(String(describing: error), privacy: .public)")
+            }
+        }
+        if let device { status = .asleep(device.name) } else { status = .searching }
+    }
+
+    private func configure(_ device: Device) async {
+        if device.supports(.reprogControls) {
+            controls = (try? await device.controls())?.filter(\.isCustomisable) ?? []
+        }
+        if device.supports(.adjustableDPI) { dpiRange = try? await device.dpiRange() }
+        await apply(settings, to: device, previous: nil)
+    }
+
+    private func apply(_ settings: MouseSettings, to device: Device, previous: MouseSettings?) async {
+        do {
+            if let dpi = settings.dpi, device.supports(.adjustableDPI) {
+                try await device.setDPI(dpi)
+            }
+            if let shift = settings.smartShift, device.supports(.smartShift) {
+                try await device.setSmartShift(SmartShift(freeSpin: false, threshold: shift.enabled ? UInt8(clamping: shift.threshold) : SmartShift.alwaysRatchet))
+            }
+            if let inverted = settings.wheelInverted, device.supports(.hiResWheel) {
+                var mode = try await device.wheelMode()
+                if mode.inverted != inverted {
+                    mode.inverted = inverted
+                    try await device.setWheelMode(mode)
+                }
+            }
+            if let inverted = settings.thumbwheelInverted, device.supports(.thumbwheel) {
+                try await device.setThumbwheelInverted(inverted)
+            }
+            if device.supports(.reprogControls) {
+                for control in controls {
+                    let diverted = settings.buttons[control.id] != nil
+                    let wasDiverted = previous.map { $0.buttons[control.id] != nil }
+                    if wasDiverted != diverted, diverted || wasDiverted != nil {
+                        try await device.setDiverted(control.id, diverted)
+                    }
+                }
+            }
+            lastError = nil
+        } catch {
+            lastError = String(describing: error)
+            log.error("apply: \(String(describing: error), privacy: .public)")
+        }
+        await readState(from: device)
+    }
+
+    private func readState(from device: Device) async {
+        if device.supports(.unifiedBattery) { battery = try? await device.battery() }
+        if device.supports(.adjustableDPI) { dpi = try? await device.dpi() }
+        if device.supports(.smartShift) { smartShift = try? await device.smartShift() }
+        if device.supports(.hiResWheel) { wheelInverted = (try? await device.wheelCanInvert()) == true ? (try? await device.wheelMode())?.inverted : nil }
+        if device.supports(.thumbwheel) { thumbwheelInverted = try? await device.thumbwheelInverted() }
+        log.notice("state battery=\(self.battery?.percent ?? -1) dpi=\(self.dpi ?? -1) range=\(self.dpiRange?.minimum ?? -1)-\(self.dpiRange?.maximum ?? -1) smartShift=\(String(describing: self.smartShift), privacy: .public) wheelInverted=\(String(describing: self.wheelInverted), privacy: .public) thumbInverted=\(String(describing: self.thumbwheelInverted), privacy: .public) controls=\(self.controls.map(\.name).joined(separator: ","), privacy: .public)")
+    }
+
+    private func listen(to link: Link) {
+        listener?.cancel()
+        listener = Task {
+            for await message in link.notifications {
+                handle(message)
+            }
+        }
+    }
+
+    private func handle(_ message: Message) {
+        guard let device else {
+            if message.subID == 0x41, message.payload[0] & 0x40 == 0, let link {
+                Task {
+                    try? await Task.sleep(for: .milliseconds(600))
+                    if self.device == nil { await connect(over: link) }
+                }
+            }
+            return
+        }
+        guard message.device == device.index else { return }
+        if message.subID == 0x41 {
+            if message.payload[0] & 0x40 != 0 {
+                status = .asleep(device.name)
+                pressed = []
+            } else {
+                reconnectSoon()
+            }
+            return
+        }
+        switch device.feature(of: message) {
+        case .unifiedBattery where message.function == 0:
+            battery = Battery(message) ?? battery
+        case .wirelessStatus where message.function == 0 && message[0] == 1:
+            reconnectSoon()
+        case .reprogControls where message.function == 0:
+            let now = Device.pressedControls(message)
+            for control in now.subtracting(pressed) {
+                settings.buttons[control]?.perform()
+            }
+            pressed = now
+        default:
+            break
+        }
+    }
+
+    @ObservationIgnored private var reconnectTask: Task<Void, Never>?
+
+    private func reconnectSoon() {
+        reconnectTask?.cancel()
+        reconnectTask = Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, let device else { return }
+            status = .connected
+            await apply(settings, to: device, previous: nil)
+        }
+    }
+}

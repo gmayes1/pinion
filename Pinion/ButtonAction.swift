@@ -1,0 +1,69 @@
+import AppKit
+import CoreGraphics
+
+enum ButtonAction: String, Codable, CaseIterable, Identifiable, Sendable {
+    case system
+    case missionControl
+    case appWindows
+    case showDesktop
+    case back
+    case forward
+    case previousTab
+    case nextTab
+    case spotlight
+    case screenshot
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .system: "Default"
+        case .missionControl: "Mission Control"
+        case .appWindows: "App windows"
+        case .showDesktop: "Show desktop"
+        case .back: "Back"
+        case .forward: "Forward"
+        case .previousTab: "Previous tab"
+        case .nextTab: "Next tab"
+        case .spotlight: "Spotlight"
+        case .screenshot: "Screenshot"
+        }
+    }
+
+    private var shortcut: (key: CGKeyCode, flags: CGEventFlags)? {
+        switch self {
+        case .back: (0x21, .maskCommand)
+        case .forward: (0x1E, .maskCommand)
+        case .previousTab: (0x30, [.maskControl, .maskShift])
+        case .nextTab: (0x30, .maskControl)
+        case .spotlight: (0x31, .maskCommand)
+        case .screenshot: (0x17, [.maskCommand, .maskShift])
+        case .system, .missionControl, .appWindows, .showDesktop: nil
+        }
+    }
+
+    var needsEventAccess: Bool { shortcut != nil }
+
+    func perform() {
+        switch self {
+        case .missionControl: openMissionControl([])
+        case .appWindows: openMissionControl(["2"])
+        case .showDesktop: openMissionControl(["1"])
+        default:
+            guard let shortcut, CGPreflightPostEventAccess() else { return }
+            for down in [true, false] {
+                let event = CGEvent(keyboardEventSource: nil, virtualKey: shortcut.key, keyDown: down)
+                event?.flags = shortcut.flags
+                event?.post(tap: .cghidEventTap)
+            }
+        }
+    }
+
+    private func openMissionControl(_ arguments: [String]) {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.arguments = arguments
+        configuration.activates = false
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: URL(filePath: "/System/Applications/Mission Control.app"), configuration: configuration)
+    }
+}

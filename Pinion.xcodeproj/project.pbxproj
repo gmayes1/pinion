@@ -1,0 +1,446 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		50C2C1234B62F5AFB8F926BC /* Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D07C2B3AB959BA6FEA7A4E8 /* Device.swift */; };
+		63075C0F23D2D7AEECE65A4D /* Message.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB59369354311D752B44291E /* Message.swift */; };
+		93F6CBED77B7BEB335F37786 /* MouseController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80C171CEEF863E7A696EBA8A /* MouseController.swift */; };
+		B2F0D91D9DA5FF2DBC0D3C95 /* PinionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C125509F549977C83770784 /* PinionApp.swift */; };
+		B78E0820A63AEB426E439F87 /* MouseSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FF0899F8951A97373A30008 /* MouseSettings.swift */; };
+		C4E04BE3C97C94F064EACE82 /* MessageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 179C11A32A1A9BA812333EBB /* MessageTests.swift */; };
+		D20427814A1540C27D3F5F66 /* ButtonAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8678D9CFF40EEA2F229F4E16 /* ButtonAction.swift */; };
+		D4154090907402AEE101745E /* Features.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FA8C9241A059AC31F500944 /* Features.swift */; };
+		D997FD63756B208E7CAE3224 /* Link.swift in Sources */ = {isa = PBXBuildFile; fileRef = E51AEC820AE0A62ACF7BDA10 /* Link.swift */; };
+		F966DA0B4937A70E0EA83104 /* MousePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5FCD167B91A81FBF58D8358 /* MousePanel.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F743B6E215C435675292E01C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2ED6272C4C3C5E9E7B04AF36 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4305547B61755770265C19AB;
+			remoteInfo = Pinion;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		179C11A32A1A9BA812333EBB /* MessageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageTests.swift; sourceTree = "<group>"; };
+		1FA8C9241A059AC31F500944 /* Features.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features.swift; sourceTree = "<group>"; };
+		290981CAED0B3B2CF9C38A4C /* PinionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PinionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		3C125509F549977C83770784 /* PinionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinionApp.swift; sourceTree = "<group>"; };
+		4D07C2B3AB959BA6FEA7A4E8 /* Device.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Device.swift; sourceTree = "<group>"; };
+		7423C714DE14F3AB47989E58 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		7FF0899F8951A97373A30008 /* MouseSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MouseSettings.swift; sourceTree = "<group>"; };
+		80C171CEEF863E7A696EBA8A /* MouseController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MouseController.swift; sourceTree = "<group>"; };
+		8678D9CFF40EEA2F229F4E16 /* ButtonAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtonAction.swift; sourceTree = "<group>"; };
+		C0E6CAAA5A4CAF47DFB09711 /* Pinion.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pinion.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DB59369354311D752B44291E /* Message.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Message.swift; sourceTree = "<group>"; };
+		E51AEC820AE0A62ACF7BDA10 /* Link.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Link.swift; sourceTree = "<group>"; };
+		F5FCD167B91A81FBF58D8358 /* MousePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MousePanel.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		465CF7B3F4CBC0C59AE57BA5 /* PinionTests */ = {
+			isa = PBXGroup;
+			children = (
+				179C11A32A1A9BA812333EBB /* MessageTests.swift */,
+			);
+			path = PinionTests;
+			sourceTree = "<group>";
+		};
+		4E341380AB6E525BD492BB3F = {
+			isa = PBXGroup;
+			children = (
+				A7BC8E2D99226D74E9AE6487 /* Pinion */,
+				465CF7B3F4CBC0C59AE57BA5 /* PinionTests */,
+				8B9F67D4F9A586EE7B6078A3 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		8B9F67D4F9A586EE7B6078A3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C0E6CAAA5A4CAF47DFB09711 /* Pinion.app */,
+				290981CAED0B3B2CF9C38A4C /* PinionTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A7BC8E2D99226D74E9AE6487 /* Pinion */ = {
+			isa = PBXGroup;
+			children = (
+				8678D9CFF40EEA2F229F4E16 /* ButtonAction.swift */,
+				7423C714DE14F3AB47989E58 /* Info.plist */,
+				80C171CEEF863E7A696EBA8A /* MouseController.swift */,
+				F5FCD167B91A81FBF58D8358 /* MousePanel.swift */,
+				7FF0899F8951A97373A30008 /* MouseSettings.swift */,
+				3C125509F549977C83770784 /* PinionApp.swift */,
+				AEF1C75A27BD156B997FBE78 /* HIDPP */,
+			);
+			path = Pinion;
+			sourceTree = "<group>";
+		};
+		AEF1C75A27BD156B997FBE78 /* HIDPP */ = {
+			isa = PBXGroup;
+			children = (
+				4D07C2B3AB959BA6FEA7A4E8 /* Device.swift */,
+				1FA8C9241A059AC31F500944 /* Features.swift */,
+				E51AEC820AE0A62ACF7BDA10 /* Link.swift */,
+				DB59369354311D752B44291E /* Message.swift */,
+			);
+			path = HIDPP;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		005D0747F8BFE7FF3718EF11 /* PinionTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CF88A0438CAFA6E10D8E5E8C /* Build configuration list for PBXNativeTarget "PinionTests" */;
+			buildPhases = (
+				BF0D84456A012D37D472F3C6 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6C37BD65421A2D219B975788 /* PBXTargetDependency */,
+			);
+			name = PinionTests;
+			packageProductDependencies = (
+			);
+			productName = PinionTests;
+			productReference = 290981CAED0B3B2CF9C38A4C /* PinionTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		4305547B61755770265C19AB /* Pinion */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B9C2D4084AA8C9A4AE3AB6A1 /* Build configuration list for PBXNativeTarget "Pinion" */;
+			buildPhases = (
+				FB17D6DCBCB815384A522671 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Pinion;
+			packageProductDependencies = (
+			);
+			productName = Pinion;
+			productReference = C0E6CAAA5A4CAF47DFB09711 /* Pinion.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2ED6272C4C3C5E9E7B04AF36 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					005D0747F8BFE7FF3718EF11 = {
+						DevelopmentTeam = A6D5H8NV7F;
+					};
+					4305547B61755770265C19AB = {
+						DevelopmentTeam = A6D5H8NV7F;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 72879C65233F7B2E14FB2DAA /* Build configuration list for PBXProject "Pinion" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 4E341380AB6E525BD492BB3F;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 8B9F67D4F9A586EE7B6078A3 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4305547B61755770265C19AB /* Pinion */,
+				005D0747F8BFE7FF3718EF11 /* PinionTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		BF0D84456A012D37D472F3C6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C4E04BE3C97C94F064EACE82 /* MessageTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB17D6DCBCB815384A522671 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D20427814A1540C27D3F5F66 /* ButtonAction.swift in Sources */,
+				50C2C1234B62F5AFB8F926BC /* Device.swift in Sources */,
+				D4154090907402AEE101745E /* Features.swift in Sources */,
+				D997FD63756B208E7CAE3224 /* Link.swift in Sources */,
+				63075C0F23D2D7AEECE65A4D /* Message.swift in Sources */,
+				93F6CBED77B7BEB335F37786 /* MouseController.swift in Sources */,
+				F966DA0B4937A70E0EA83104 /* MousePanel.swift in Sources */,
+				B78E0820A63AEB426E439F87 /* MouseSettings.swift in Sources */,
+				B2F0D91D9DA5FF2DBC0D3C95 /* PinionApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		6C37BD65421A2D219B975788 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4305547B61755770265C19AB /* Pinion */;
+			targetProxy = F743B6E215C435675292E01C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		00C2418A47342DA8C11DCBD0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maderastudios.pinion.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pinion.app/Contents/MacOS/Pinion";
+			};
+			name = Debug;
+		};
+		13898912DE1284364E57FC50 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = A6D5H8NV7F;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		23EB29E52C65987C523AAE2C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Pinion/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maderastudios.pinion;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		7A09BFC26FA3D3D7ED631AC0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = A6D5H8NV7F;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		A6F2388A5C5530DA16139580 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maderastudios.pinion.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pinion.app/Contents/MacOS/Pinion";
+			};
+			name = Release;
+		};
+		E0F543D786F55D1FFC9D0877 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Pinion/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maderastudios.pinion;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		72879C65233F7B2E14FB2DAA /* Build configuration list for PBXProject "Pinion" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				13898912DE1284364E57FC50 /* Debug */,
+				7A09BFC26FA3D3D7ED631AC0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B9C2D4084AA8C9A4AE3AB6A1 /* Build configuration list for PBXNativeTarget "Pinion" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				23EB29E52C65987C523AAE2C /* Debug */,
+				E0F543D786F55D1FFC9D0877 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CF88A0438CAFA6E10D8E5E8C /* Build configuration list for PBXNativeTarget "PinionTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00C2418A47342DA8C11DCBD0 /* Debug */,
+				A6F2388A5C5530DA16139580 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 2ED6272C4C3C5E9E7B04AF36 /* Project object */;
+}
