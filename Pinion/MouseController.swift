@@ -107,6 +107,36 @@ final class MouseController {
 
     func setScrollSpeed(_ value: Double) { update { $0.scrollSpeed = value } }
 
+    var isSmartShiftOn: Bool {
+        get { smartShift?.enabled ?? false }
+        set { setSmartShift(enabled: newValue) }
+    }
+
+    var isSmoothScrollingOn: Bool {
+        get { smoothScrolling ?? false }
+        set { setSmoothScrolling(newValue) }
+    }
+
+    var isWheelInverted: Bool {
+        get { wheelInverted ?? false }
+        set { setWheelInverted(newValue) }
+    }
+
+    var isThumbwheelInverted: Bool {
+        get { thumbwheelInverted ?? false }
+        set { setThumbwheelInverted(newValue) }
+    }
+
+    subscript(actionFor control: Control) -> ButtonAction {
+        get { action(for: control) }
+        set { setAction(newValue, for: control) }
+    }
+
+    subscript(swipeActionFor direction: SwipeDirection) -> ButtonAction {
+        get { swipeAction(direction) }
+        set { setSwipeAction(newValue, for: direction) }
+    }
+
     func action(for control: Control) -> ButtonAction { settings.buttons[control.id] ?? .system }
 
     func setAction(_ action: ButtonAction, for control: Control) {

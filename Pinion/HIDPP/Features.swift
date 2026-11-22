@@ -88,7 +88,7 @@ nonisolated enum SwipeDirection: String, Codable, CaseIterable, Sendable, Identi
     }
 }
 
-nonisolated struct Control: Sendable, Equatable, Identifiable {
+nonisolated struct Control: Sendable, Hashable, Identifiable {
     static let gestureButton: UInt16 = 0x00C3
 
     var id: UInt16
