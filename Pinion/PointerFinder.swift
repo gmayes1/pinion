@@ -66,9 +66,9 @@ final class PointerFinder {
 }
 
 nonisolated struct Flock: Sendable {
-    static let duration: Double = 1.15
-    static let converge: Double = 0.55
-    static let hold: Double = 0.75
+    static let duration: Double = 0.5
+    static let converge: Double = 0.24
+    static let hold: Double = 0.33
     static let ring: Double = 34
 
     struct Bird: Sendable {
@@ -94,7 +94,7 @@ nonisolated struct Flock: Sendable {
                 angle: base + slot + .random(in: -0.25...0.25, using: &generator),
                 distance: .random(in: 150...230, using: &generator),
                 swirl: .random(in: 0.5...0.8, using: &generator),
-                delay: .random(in: 0...0.06, using: &generator),
+                delay: .random(in: 0...0.03, using: &generator),
                 size: .random(in: 8...10, using: &generator),
                 flapRate: .random(in: 11...14, using: &generator),
                 flapPhase: .random(in: 0..<(2 * .pi), using: &generator),
@@ -109,7 +109,7 @@ nonisolated struct Flock: Sendable {
         let ring = Self.ring
         var radius: Double
         var angle: Double
-        var opacity = min(t / 0.15, 1)
+        var opacity = min(t / 0.07, 1)
         if t < Self.converge {
             let p = easeInOut(t / Self.converge)
             radius = ring + (bird.distance - ring) * pow(1 - p, 1.4)
@@ -120,7 +120,7 @@ nonisolated struct Flock: Sendable {
             radius = ring * (1 - 0.1 * sin(p * .pi))
             angle = bird.ringSlot + .pi + p * 0.5
         } else {
-            let p = min((t - Self.hold) / (Self.duration - Self.hold - 0.05), 1)
+            let p = min((t - Self.hold) / (Self.duration - Self.hold - 0.02), 1)
             radius = ring + 110 * bird.scatter * easeOut(p)
             angle = bird.ringSlot + .pi + 0.5 + p * 0.3
             opacity *= 1 - p
@@ -207,7 +207,7 @@ struct MurmurationFrame: View {
     }
 
     private func drawHalo(in context: inout GraphicsContext, at center: CGPoint, time: Double) {
-        let p = min(max((time - Flock.converge) / 0.55, 0), 1)
+        let p = min(max((time - Flock.converge) / 0.24, 0), 1)
         guard p > 0, p < 1 else { return }
         let radius = 14 + 56 * (1 - pow(1 - p, 3))
         let ring = Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
