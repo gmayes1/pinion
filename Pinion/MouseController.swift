@@ -83,7 +83,7 @@ final class MouseController {
         canPostEvents = CGPreflightPostEventAccess()
         naturalScrolling = UserDefaults(suiteName: UserDefaults.globalDomain)?.object(forKey: "com.apple.swipescrolldirection") as? Bool ?? true
         guard let device, isConnected else { return }
-        Task { await readState(from: device) }
+        enqueue { await self.readState(from: device) }
     }
 
     func setDPI(_ value: Int) {
@@ -130,7 +130,25 @@ final class MouseController {
         change(&settings)
         guard let device else { return }
         settings.save(for: device.name)
-        Task { await apply(settings, to: device, previous: previous) }
+        let settings = settings
+        enqueue { await self.apply(settings, to: device, previous: previous) }
+    }
+
+    private func enqueue(_ work: @escaping @MainActor () async -> Void) {
+        let prior = applying
+        applying = Task {
+            await prior?.value
+            await work()
+        }
+    }
+
+    private func connectIfIdle(over link: Link, after delay: Duration = .zero) {
+        guard connecting == nil else { return }
+        connecting = Task {
+            defer { connecting = nil }
+            if delay > .zero { try? await Task.sleep(for: delay) }
+            if device == nil, self.link === link { await connect(over: link) }
+        }
     }
 
     private func watchReceivers() async {
@@ -146,7 +164,7 @@ final class MouseController {
                     self.link = link
                     await link.open()
                     listen(to: link)
-                    await connect(over: link)
+                    connectIfIdle(over: link)
                 case .deviceRemoved:
                     await link?.close()
                     link = nil
@@ -186,7 +204,9 @@ final class MouseController {
             controls = (try? await device.controls())?.filter(\.isCustomisable) ?? []
         }
         if device.supports(.adjustableDPI) { dpiRange = try? await device.dpiRange() }
-        await apply(settings, to: device, previous: nil)
+        let settings = settings
+        enqueue { await self.apply(settings, to: device, previous: nil) }
+        await applying?.value
     }
 
     private func apply(_ settings: MouseSettings, to device: Device, previous: MouseSettings?) async {
@@ -259,10 +279,7 @@ final class MouseController {
     private func handle(_ message: Message) {
         guard let device else {
             if message.subID == 0x41, message.payload[0] & 0x40 == 0, let link {
-                Task {
-                    try? await Task.sleep(for: .milliseconds(600))
-                    if self.device == nil { await connect(over: link) }
-                }
+                connectIfIdle(over: link, after: .milliseconds(600))
             }
             return
         }
@@ -323,6 +340,8 @@ final class MouseController {
     }
 
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
+    @ObservationIgnored private var connecting: Task<Void, Never>?
+    @ObservationIgnored private var applying: Task<Void, Never>?
 
     private func reconnectSoon() {
         reconnectTask?.cancel()
@@ -330,7 +349,7 @@ final class MouseController {
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled, let device else { return }
             status = .connected
-            await apply(settings, to: device, previous: nil)
+            enqueue { await self.apply(self.settings, to: device, previous: nil) }
         }
     }
 }
