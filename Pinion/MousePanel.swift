@@ -140,6 +140,11 @@ struct MousePanel: View {
             if let error = mouse.lastError {
                 Text(error).font(.caption).foregroundStyle(.red)
             }
+            Toggle(isOn: Binding(get: { PointerFinder.shared.showsOnClick }, set: { PointerFinder.shared.showsOnClick = $0 })) {
+                Text("Show clicks")
+                Text("Birds circle the pointer on every click. Handy when presenting.")
+            }
+            .toggleStyle(.switch)
             HStack {
                 Toggle("Open at login", isOn: Binding(get: { mouse.launchesAtLogin }, set: { mouse.launchesAtLogin = $0 }))
                     .toggleStyle(.checkbox)

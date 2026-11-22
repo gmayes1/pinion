@@ -16,7 +16,10 @@ struct PinionApp: App {
                 label: battery.flatMap { $0.percent <= 20 && !charging ? "\($0.percent)%" : nil }
             ))
             .accessibilityLabel(battery.map { "Mouse battery \($0.percent)%" } ?? "Pinion")
-.task { mouse.start() }
+            .task {
+                mouse.start()
+                _ = PointerFinder.shared
+            }
         }
         .menuBarExtraStyle(.window)
     }

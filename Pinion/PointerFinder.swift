@@ -1,42 +1,75 @@
 import AppKit
 import SwiftUI
 
+@Observable
 final class PointerFinder {
     static let shared = PointerFinder()
 
-    private var panels: [NSPanel] = []
-    private var dismissal: Task<Void, Never>?
+    private static let showsOnClickKey = "showsAnimationOnClick"
+
+    var showsOnClick: Bool = UserDefaults.standard.bool(forKey: PointerFinder.showsOnClickKey) {
+        didSet {
+            UserDefaults.standard.set(showsOnClick, forKey: Self.showsOnClickKey)
+            updateClickMonitor()
+        }
+    }
+
+    @ObservationIgnored private var panels: [NSPanel] = []
+    @ObservationIgnored private var dismissal: Task<Void, Never>?
+    @ObservationIgnored private var clickMonitor: Any?
+
+    private init() {
+        updateClickMonitor()
+    }
+
+    private func updateClickMonitor() {
+        if showsOnClick, clickMonitor == nil {
+            clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { _ in
+                MainActor.assumeIsolated { PointerFinder.shared.show() }
+            }
+        } else if !showsOnClick, let monitor = clickMonitor {
+            NSEvent.removeMonitor(monitor)
+            clickMonitor = nil
+        }
+    }
 
     func show() {
         dismissal?.cancel()
-        panels.forEach { $0.orderOut(nil) }
         let start = Date.now
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let flock = Flock(seed: UInt64(start.timeIntervalSinceReferenceDate * 1000))
-        panels = NSScreen.screens.map { screen in
-            let panel = NSPanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-            panel.level = .screenSaver
-            panel.isOpaque = false
-            panel.backgroundColor = .clear
-            panel.hasShadow = false
-            panel.ignoresMouseEvents = true
-            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        let screens = NSScreen.screens
+        if panels.count != screens.count || zip(panels, screens).contains(where: { $0.frame != $1.frame }) {
+            panels.forEach { $0.orderOut(nil) }
+            panels = screens.map { screen in
+                let panel = NSPanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+                panel.level = .screenSaver
+                panel.isOpaque = false
+                panel.backgroundColor = .clear
+                panel.hasShadow = false
+                panel.ignoresMouseEvents = true
+                panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+                panel.setFrame(screen.frame, display: false)
+                return panel
+            }
+        }
+        for (panel, screen) in zip(panels, screens) {
             panel.contentView = NSHostingView(rootView: MurmurationView(start: start, screenFrame: screen.frame, flock: flock, reduceMotion: reduceMotion))
-            panel.setFrame(screen.frame, display: false)
             panel.orderFrontRegardless()
-            return panel
         }
         dismissal = Task {
             try? await Task.sleep(for: .seconds(Flock.duration + 0.1))
             guard !Task.isCancelled else { return }
             panels.forEach { $0.orderOut(nil) }
-            panels = []
         }
     }
 }
 
 nonisolated struct Flock: Sendable {
-    static let duration: Double = 1.9
+    static let duration: Double = 1.15
+    static let converge: Double = 0.55
+    static let hold: Double = 0.75
+    static let ring: Double = 34
 
     struct Bird: Sendable {
         var angle: Double
@@ -52,43 +85,44 @@ nonisolated struct Flock: Sendable {
 
     var birds: [Bird]
 
-    init(seed: UInt64, count: Int = 44) {
+    init(seed: UInt64, count: Int = 10) {
         var generator = SplitMix(state: seed)
+        let base = Double.random(in: 0..<(2 * .pi), using: &generator)
         birds = (0..<count).map { i in
-            Bird(
-                angle: .random(in: 0..<(2 * .pi), using: &generator),
-                distance: .random(in: 380...900, using: &generator),
-                swirl: .random(in: 1.4...2.4, using: &generator),
-                delay: .random(in: 0...0.18, using: &generator),
-                size: .random(in: 9...13, using: &generator),
-                flapRate: .random(in: 16...24, using: &generator),
+            let slot = Double(i) / Double(count) * 2 * .pi
+            return Bird(
+                angle: base + slot + .random(in: -0.25...0.25, using: &generator),
+                distance: .random(in: 150...230, using: &generator),
+                swirl: .random(in: 0.5...0.8, using: &generator),
+                delay: .random(in: 0...0.06, using: &generator),
+                size: .random(in: 8...10, using: &generator),
+                flapRate: .random(in: 11...14, using: &generator),
                 flapPhase: .random(in: 0..<(2 * .pi), using: &generator),
-                ringSlot: Double(i) / Double(count) * 2 * .pi,
-                scatter: .random(in: 0.7...1.4, using: &generator)
+                ringSlot: base + slot,
+                scatter: .random(in: 0.85...1.15, using: &generator)
             )
         }
     }
 
     func position(of bird: Bird, at time: Double) -> (offset: CGPoint, opacity: Double) {
-        let converge = 1.05, hold = 1.35
         let t = max(time - bird.delay, 0)
-        let ring = 46.0
+        let ring = Self.ring
         var radius: Double
         var angle: Double
-        var opacity = min(t / 0.25, 1)
-        if t < converge {
-            let p = easeInOut(t / converge)
-            radius = ring + (bird.distance - ring) * pow(1 - p, 1.6)
-            let target = bird.ringSlot + 2 * .pi
+        var opacity = min(t / 0.15, 1)
+        if t < Self.converge {
+            let p = easeInOut(t / Self.converge)
+            radius = ring + (bird.distance - ring) * pow(1 - p, 1.4)
+            let target = bird.ringSlot + .pi
             angle = bird.angle + (target - bird.angle) * p + bird.swirl * sin(p * .pi) * (1 - p)
-        } else if t < hold {
-            let p = (t - converge) / (hold - converge)
-            radius = ring * (1 - 0.18 * sin(p * .pi))
-            angle = bird.ringSlot + 2 * .pi + p * 0.9
+        } else if t < Self.hold {
+            let p = (t - Self.converge) / (Self.hold - Self.converge)
+            radius = ring * (1 - 0.1 * sin(p * .pi))
+            angle = bird.ringSlot + .pi + p * 0.5
         } else {
-            let p = min((t - hold) / (Self.duration - hold - 0.1), 1)
-            radius = ring + 260 * bird.scatter * easeOut(p)
-            angle = bird.ringSlot + 2 * .pi + 0.9 + p * 0.6 * bird.scatter
+            let p = min((t - Self.hold) / (Self.duration - Self.hold - 0.05), 1)
+            radius = ring + 110 * bird.scatter * easeOut(p)
+            angle = bird.ringSlot + .pi + 0.5 + p * 0.3
             opacity *= 1 - p
         }
         return (CGPoint(x: cos(angle) * radius, y: sin(angle) * radius), opacity)
@@ -140,7 +174,7 @@ struct MurmurationFrame: View {
         Canvas { context, _ in
             guard time < Flock.duration else { return }
             if reduceMotion {
-                drawHalo(in: &context, at: center, time: time + 0.95)
+                drawHalo(in: &context, at: center, time: time + Flock.converge)
                 return
             }
             drawHalo(in: &context, at: center, time: time)
@@ -173,9 +207,9 @@ struct MurmurationFrame: View {
     }
 
     private func drawHalo(in context: inout GraphicsContext, at center: CGPoint, time: Double) {
-        let p = min(max((time - 0.95) / 0.7, 0), 1)
+        let p = min(max((time - Flock.converge) / 0.55, 0), 1)
         guard p > 0, p < 1 else { return }
-        let radius = 18 + 90 * (1 - pow(1 - p, 3))
+        let radius = 14 + 56 * (1 - pow(1 - p, 3))
         let ring = Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
         var halo = context
         halo.opacity = (1 - p) * 0.9

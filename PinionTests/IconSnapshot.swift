@@ -22,7 +22,7 @@ struct MurmurationSnapshot {
     func `write flock frames`() throws {
         let dir = URL(filePath: ProcessInfo.processInfo.environment["PINION_ICON_DIR"]!)
         let flock = Flock(seed: 42)
-        for time in [0.2, 0.5, 0.8, 1.1, 1.3, 1.5, 1.7] {
+        for time in [0.15, 0.35, 0.55, 0.7, 0.85, 1.0] {
             for (name, color) in [("light", Color(white: 0.96)), ("dark", Color(white: 0.12))] {
                 let view = MurmurationFrame(time: time, center: CGPoint(x: 450, y: 300), flock: flock, reduceMotion: false)
                     .frame(width: 900, height: 600)
