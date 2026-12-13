@@ -45,15 +45,15 @@ final class PointerFinder {
         burst.start = now
         let screens = NSScreen.screens
         if panels.count != screens.count || zip(panels, screens).contains(where: { $0.frame != $1.frame }) {
-            panels.forEach { $0.orderOut(nil) }
+            for panel in panels { panel.orderOut(nil) }
             panels = screens.map(makePanel)
         }
-        panels.forEach { $0.orderFrontRegardless() }
+        for panel in panels { panel.orderFrontRegardless() }
         dismissal = Task {
             try? await Task.sleep(for: .seconds(Flock.duration + 0.1))
             guard !Task.isCancelled else { return }
             burst.start = nil
-            panels.forEach { $0.orderOut(nil) }
+            for panel in panels { panel.orderOut(nil) }
         }
     }
 
