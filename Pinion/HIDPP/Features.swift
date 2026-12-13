@@ -2,7 +2,8 @@ import Foundation
 
 nonisolated struct Battery: Sendable, Equatable {
     enum Charging: UInt8, Sendable {
-        case discharging = 0, charging, chargingSlowly, full, error
+        case discharging = 0
+        case charging, chargingSlowly, full, error
     }
 
     var percent: Int

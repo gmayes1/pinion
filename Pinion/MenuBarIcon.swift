@@ -18,7 +18,9 @@ enum MenuBarIcon {
         .fixedSize()
         let renderer = ImageRenderer(content: view)
         renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
-        let image = renderer.nsImage ?? NSImage(systemSymbolName: "computermouse.fill", accessibilityDescription: nil) ?? NSImage()
+        let image =
+            renderer.nsImage ?? NSImage(systemSymbolName: "computermouse.fill", accessibilityDescription: nil)
+            ?? NSImage()
         image.isTemplate = true
         return image
     }

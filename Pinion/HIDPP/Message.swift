@@ -82,9 +82,17 @@ nonisolated struct DeviceError: Error, Sendable, Equatable, CustomStringConverti
     var isOffline: Bool { !protocol20 && (code == 0x04 || code == 0x09) }
 
     var description: String {
-        let names: [UInt8: String] = protocol20
-            ? [1: "unknown", 2: "invalid argument", 3: "out of range", 4: "hardware error", 5: "logitech internal", 6: "invalid feature index", 7: "invalid function", 8: "busy", 9: "unsupported"]
-            : [1: "invalid sub ID", 2: "invalid address", 3: "invalid value", 4: "connect failed", 5: "too many devices", 6: "already exists", 7: "busy", 8: "unknown device", 9: "resource error", 0x0A: "request unavailable", 0x0B: "invalid parameter value", 0x0C: "wrong PIN"]
+        let names: [UInt8: String] =
+            protocol20
+            ? [
+                1: "unknown", 2: "invalid argument", 3: "out of range", 4: "hardware error", 5: "logitech internal",
+                6: "invalid feature index", 7: "invalid function", 8: "busy", 9: "unsupported",
+            ]
+            : [
+                1: "invalid sub ID", 2: "invalid address", 3: "invalid value", 4: "connect failed",
+                5: "too many devices", 6: "already exists", 7: "busy", 8: "unknown device", 9: "resource error",
+                0x0A: "request unavailable", 0x0B: "invalid parameter value", 0x0C: "wrong PIN",
+            ]
         return "HID++ error \(names[code] ?? String(format: "0x%02x", code))"
     }
 }

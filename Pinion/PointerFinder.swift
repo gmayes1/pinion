@@ -58,7 +58,8 @@ final class PointerFinder {
     }
 
     private func makePanel(on screen: NSScreen) -> NSPanel {
-        let panel = NSPanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let panel = NSPanel(
+            contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .screenSaver
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -148,10 +149,10 @@ nonisolated struct Flock: Sendable {
 private struct SplitMix: RandomNumberGenerator {
     var state: UInt64
     mutating func next() -> UInt64 {
-        state &+= 0x9E3779B97F4A7C15
+        state &+= 0x9E37_79B9_7F4A_7C15
         var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
-        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
         return z ^ (z >> 31)
     }
 }
@@ -203,7 +204,10 @@ struct MurmurationFrame: View {
         }
     }
 
-    private func drawBird(in context: inout GraphicsContext, at point: CGPoint, heading: Double, size: Double, flap: Double, opacity: Double) {
+    private func drawBird(
+        in context: inout GraphicsContext, at point: CGPoint, heading: Double, size: Double, flap: Double,
+        opacity: Double
+    ) {
         let span = size * (0.6 + 0.4 * flap)
         var bird = Path()
         bird.move(to: CGPoint(x: -0.45 * size, y: -span))
@@ -223,7 +227,8 @@ struct MurmurationFrame: View {
         let opacity = min(time / 0.08, 1) * min((Flock.duration - time) / 0.2, 1)
         guard opacity > 0 else { return }
         let radius = Flock.ring
-        let ring = Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+        let ring = Path(
+            ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
         var still = context
         still.opacity = opacity * 0.9
         still.stroke(ring, with: .color(.black.opacity(0.4)), lineWidth: 4)
@@ -234,7 +239,8 @@ struct MurmurationFrame: View {
         let p = min(max((time - Flock.converge) / 0.24, 0), 1)
         guard p > 0, p < 1 else { return }
         let radius = 14 + 56 * (1 - pow(1 - p, 3))
-        let ring = Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+        let ring = Path(
+            ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
         var halo = context
         halo.opacity = (1 - p) * 0.9
         halo.stroke(ring, with: .color(.black.opacity(0.4)), lineWidth: 4)

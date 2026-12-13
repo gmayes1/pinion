@@ -14,7 +14,8 @@ nonisolated enum Feature: UInt16, Sendable, CaseIterable {
 }
 
 nonisolated enum DeviceKind: UInt8, Sendable {
-    case keyboard = 0, remoteControl, numpad, mouse, trackpad, trackball, presenter, receiver
+    case keyboard = 0
+    case remoteControl, numpad, mouse, trackpad, trackball, presenter, receiver
 }
 
 nonisolated struct Device: Sendable {
@@ -27,7 +28,8 @@ nonisolated struct Device: Sendable {
     static func connect(link: Link, index: UInt8) async throws -> Device {
         var features: [Feature: UInt8] = [.root: 0]
         for feature in Feature.allCases where feature != .root {
-            let reply = try await link.send(Message(device: index, feature: 0, function: 0, parameters: feature.rawValue.bytes))
+            let reply = try await link.send(
+                Message(device: index, feature: 0, function: 0, parameters: feature.rawValue.bytes))
             if reply[0] != 0 { features[feature] = reply[0] }
         }
         var name = "Logitech device"
@@ -36,7 +38,8 @@ nonisolated struct Device: Sendable {
             let length = Int(try await link.send(Message(device: index, feature: nameIndex, function: 0))[0])
             var bytes: [UInt8] = []
             while bytes.count < length {
-                let chunk = try await link.send(Message(device: index, feature: nameIndex, function: 1, parameters: [UInt8(bytes.count)]))
+                let chunk = try await link.send(
+                    Message(device: index, feature: nameIndex, function: 1, parameters: [UInt8(bytes.count)]))
                 let piece = chunk.payload.prefix(length - bytes.count)
                 if piece.isEmpty { break }
                 bytes += piece
@@ -51,8 +54,11 @@ nonisolated struct Device: Sendable {
 
     @discardableResult
     func call(_ feature: Feature, _ function: UInt8, _ parameters: [UInt8] = []) async throws -> Message {
-        guard let featureIndex = features[feature] else { throw DeviceError(protocol20: true, feature: 0, address: 0, code: 9) }
-        return try await link.send(Message(device: index, feature: featureIndex, function: function, parameters: parameters))
+        guard let featureIndex = features[feature] else {
+            throw DeviceError(protocol20: true, feature: 0, address: 0, code: 9)
+        }
+        return try await link.send(
+            Message(device: index, feature: featureIndex, function: function, parameters: parameters))
     }
 
     func feature(of message: Message) -> Feature? {

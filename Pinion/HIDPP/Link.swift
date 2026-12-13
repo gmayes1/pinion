@@ -17,7 +17,8 @@ actor Link {
     }
 
     private static let log = Logger(subsystem: "com.maderastudios.pinion", category: "link")
-    private static let reports = HIDReportID(rawValue: ReportID.short.rawValue)!...HIDReportID(rawValue: ReportID.long.rawValue)!
+    private static let reports =
+        HIDReportID(rawValue: ReportID.short.rawValue)!...HIDReportID(rawValue: ReportID.long.rawValue)!
 
     let client: HIDDeviceClient
     nonisolated let notifications: AsyncStream<Message>
@@ -35,7 +36,9 @@ actor Link {
         guard reader == nil else { return }
         reader = Task { [client] in
             do {
-                for try await note in await client.monitorNotifications(reportIDsToMonitor: [Self.reports], elementsToMonitor: []) {
+                for try await note in await client.monitorNotifications(
+                    reportIDsToMonitor: [Self.reports], elementsToMonitor: [])
+                {
                     switch note {
                     case .inputReport(_, let data, _):
                         if let message = Message(report: data) { self.receive(message) }
@@ -56,7 +59,9 @@ actor Link {
     func enableConnectionNotifications() async {
         let request = Message(device: 0xFF, subID: 0x80, address: 0x00, payload: [0x00, 0x09, 0x00])
         do {
-            try await client.dispatchSetReportRequest(type: .output, id: HIDReportID(rawValue: ReportID.short.rawValue), data: request.encoded(as: .short), timeout: .seconds(2))
+            try await client.dispatchSetReportRequest(
+                type: .output, id: HIDReportID(rawValue: ReportID.short.rawValue), data: request.encoded(as: .short),
+                timeout: .seconds(2))
         } catch {
             Self.log.error("could not enable receiver notifications: \(error.localizedDescription, privacy: .public)")
         }
@@ -82,7 +87,9 @@ actor Link {
         let reply = try await withCheckedThrowingContinuation { continuation in
             let write = Task {
                 do {
-                    try await client.dispatchSetReportRequest(type: .output, id: HIDReportID(rawValue: ReportID.long.rawValue), data: request.encoded(), timeout: timeout)
+                    try await client.dispatchSetReportRequest(
+                        type: .output, id: HIDReportID(rawValue: ReportID.long.rawValue), data: request.encoded(),
+                        timeout: timeout)
                 } catch {
                     self.fail(id, with: error)
                 }

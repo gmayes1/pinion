@@ -1,8 +1,8 @@
 import AppKit
 import CoreHID
 import Observation
-import os
 import ServiceManagement
+import os
 
 @Observable
 final class MouseController {
@@ -58,7 +58,9 @@ final class MouseController {
     func start() {
         guard receivers == nil else { return }
         naturalScrolling = Self.systemNaturalScrolling
-        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
             MainActor.assumeIsolated { self?.reconnectSoon() }
         }
         log.notice("starting")
@@ -68,16 +70,22 @@ final class MouseController {
     var isConnected: Bool { status == .connected }
 
     private static var systemNaturalScrolling: Bool {
-        UserDefaults(suiteName: UserDefaults.globalDomain)?.object(forKey: "com.apple.swipescrolldirection") as? Bool ?? true
+        UserDefaults(suiteName: UserDefaults.globalDomain)?.object(forKey: "com.apple.swipescrolldirection") as? Bool
+            ?? true
     }
 
     var needsEventAccess: Bool {
-        !canPostEvents && (settings.smoothScrolling == true || (Array(settings.buttons.values) + Array((settings.swipes ?? [:]).values)).contains(where: \.needsEventAccess))
+        !canPostEvents
+            && (settings.smoothScrolling == true
+                || (Array(settings.buttons.values) + Array((settings.swipes ?? [:]).values)).contains(
+                    where: \.needsEventAccess))
     }
 
     func requestEventAccess() {
         canPostEvents = CGRequestPostEventAccess() || CGPreflightPostEventAccess()
-        if !canPostEvents, let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+        if !canPostEvents,
+            let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+        {
             NSWorkspace.shared.open(url)
         }
     }
@@ -93,7 +101,8 @@ final class MouseController {
 
     private func fail(_ action: ButtonAction) {
         canPostEvents = false
-        lastError = "\(action.title) needs permission to send keystrokes. Turn on Pinion in System Settings › Privacy & Security › Accessibility."
+        lastError =
+            "\(action.title) needs permission to send keystrokes. Turn on Pinion in System Settings › Privacy & Security › Accessibility."
         log.error("\(action.rawValue, privacy: .public) skipped: no permission to post events")
     }
 
@@ -112,8 +121,11 @@ final class MouseController {
     }
 
     func setSmartShift(enabled: Bool? = nil, threshold: Int? = nil) {
-        let current = settings.smartShift ?? .init(enabled: smartShift?.enabled ?? true, threshold: Int(smartShift?.threshold ?? 10))
-        let wanted = MouseSettings.SmartShiftSetting(enabled: enabled ?? current.enabled, threshold: threshold ?? current.threshold)
+        let current =
+            settings.smartShift
+            ?? .init(enabled: smartShift?.enabled ?? true, threshold: Int(smartShift?.threshold ?? 10))
+        let wanted = MouseSettings.SmartShiftSetting(
+            enabled: enabled ?? current.enabled, threshold: threshold ?? current.threshold)
         if smartShift != nil { smartShift = SmartShift(wanted) }
         update { $0.smartShift = wanted }
     }
@@ -214,7 +226,8 @@ final class MouseController {
 
     private func watchReceivers() async {
         let manager = HIDDeviceManager()
-        let criteria = HIDDeviceManager.DeviceMatchingCriteria(primaryUsage: HIDUsage(page: 0xFF00, usage: nil), vendorID: 0x046D)
+        let criteria = HIDDeviceManager.DeviceMatchingCriteria(
+            primaryUsage: HIDUsage(page: 0xFF00, usage: nil), vendorID: 0x046D)
         do {
             for try await note in await manager.monitorNotifications(matchingCriteria: [criteria]) {
                 switch note {
@@ -333,7 +346,8 @@ final class MouseController {
                     let before = previous?.reporting(for: control.id)
                     let isDefault = !wanted.diverted && !wanted.rawMotion
                     if before != wanted, !(before == nil && isDefault) {
-                        try await device.setReporting(control.id, diverted: wanted.diverted, rawMotion: wanted.rawMotion)
+                        try await device.setReporting(
+                            control.id, diverted: wanted.diverted, rawMotion: wanted.rawMotion)
                     }
                 }
                 if controls.contains(where: { $0.id == Control.gestureButton }) {
@@ -353,13 +367,17 @@ final class MouseController {
         if device.supports(.unifiedBattery) { battery = try? await device.battery() }
         if device.supports(.adjustableDPI) { dpi = try? await device.dpi() }
         if device.supports(.smartShift) { smartShift = try? await device.smartShift() }
-        if device.supports(.hiResWheel), (try? await device.wheelCapability())?.canInvert == true, let mode = try? await device.wheelMode() {
+        if device.supports(.hiResWheel), (try? await device.wheelCapability())?.canInvert == true,
+            let mode = try? await device.wheelMode()
+        {
             wheelInverted = mode.diverted ? (settings.wheelInverted ?? false) : mode.inverted
             smoothScrolling = mode.diverted
             wheelDiverted = mode.diverted
         }
         if device.supports(.thumbwheel) { thumbwheelInverted = try? await device.thumbwheelInverted() }
-        log.notice("state battery=\(self.battery?.percent ?? -1) dpi=\(self.dpi ?? -1) range=\(self.dpiRange?.minimum ?? -1)-\(self.dpiRange?.maximum ?? -1) smartShift=\(String(describing: self.smartShift), privacy: .public) wheelInverted=\(String(describing: self.wheelInverted), privacy: .public) thumbInverted=\(String(describing: self.thumbwheelInverted), privacy: .public) controls=\(self.controls.map(\.name).joined(separator: ","), privacy: .public)")
+        log.notice(
+            "state battery=\(self.battery?.percent ?? -1) dpi=\(self.dpi ?? -1) range=\(self.dpiRange?.minimum ?? -1)-\(self.dpiRange?.maximum ?? -1) smartShift=\(String(describing: self.smartShift), privacy: .public) wheelInverted=\(String(describing: self.wheelInverted), privacy: .public) thumbInverted=\(String(describing: self.thumbwheelInverted), privacy: .public) controls=\(self.controls.map(\.name).joined(separator: ","), privacy: .public)"
+        )
     }
 
     private func listen(to link: Link) {
@@ -420,7 +438,8 @@ final class MouseController {
         case .hiResWheel where message.function == 0:
             guard wheelDiverted else { break }
             guard canPostEvents || CGPreflightPostEventAccess() else {
-                lastError = "Smooth scrolling needs permission to send scroll events. Turn on Pinion in System Settings › Privacy & Security › Accessibility."
+                lastError =
+                    "Smooth scrolling needs permission to send scroll events. Turn on Pinion in System Settings › Privacy & Security › Accessibility."
                 break
             }
             let movement = Device.wheelMovement(message)
