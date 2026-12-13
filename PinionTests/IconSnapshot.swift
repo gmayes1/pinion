@@ -7,8 +7,8 @@ struct IconSnapshot {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["PINION_ICON_DIR"] != nil))
     func `write menu bar icons`() throws {
         let dir = URL(filePath: ProcessInfo.processInfo.environment["PINION_ICON_DIR"]!)
-        for (name, level, charging, label) in [("90", 0.9, false, nil), ("50", 0.5, false, nil), ("15", 0.15, false, "15%"), ("charging", 0.6, true, nil), ("none", nil, false, nil)] as [(String, Double?, Bool, String?)] {
-            let image = MenuBarIcon.image(level: level, charging: charging, label: label)
+        for (name, connected, charging, label) in [("connected", true, false, nil), ("15", true, false, "15%"), ("charging", true, true, nil), ("none", false, false, nil)] as [(String, Bool, Bool, String?)] {
+            let image = MenuBarIcon.image(connected: connected, charging: charging, label: label)
             let tiff = try #require(image.tiffRepresentation)
             let rep = try #require(NSBitmapImageRep(data: tiff))
             let png = try #require(rep.representation(using: .png, properties: [:]))
@@ -23,8 +23,8 @@ struct MurmurationSnapshot {
         let dir = URL(filePath: ProcessInfo.processInfo.environment["PINION_ICON_DIR"]!)
         let flock = Flock(seed: 42)
         for time in [0.06, 0.15, 0.24, 0.3, 0.38, 0.45] {
-            for (name, color) in [("light", Color(white: 0.96)), ("dark", Color(white: 0.12))] {
-                let view = MurmurationFrame(time: time, center: CGPoint(x: 450, y: 300), flock: flock, reduceMotion: false)
+            for (name, color, reduceMotion) in [("light", Color(white: 0.96), false), ("dark", Color(white: 0.12), false), ("reduced", Color(white: 0.96), true)] {
+                let view = MurmurationFrame(time: time, center: CGPoint(x: 450, y: 300), flock: flock, reduceMotion: reduceMotion)
                     .frame(width: 900, height: 600)
                     .background(color)
                 let renderer = ImageRenderer(content: view)

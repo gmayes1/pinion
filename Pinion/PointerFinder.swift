@@ -14,11 +14,14 @@ final class PointerFinder {
         }
     }
 
+    @ObservationIgnored private let burst = Burst()
     @ObservationIgnored private var panels: [NSPanel] = []
     @ObservationIgnored private var dismissal: Task<Void, Never>?
     @ObservationIgnored private var clickMonitor: Any?
 
-    private init() {
+    private init() {}
+
+    func start() {
         updateClickMonitor()
     }
 
@@ -34,35 +37,45 @@ final class PointerFinder {
     }
 
     func show() {
+        let now = Date.now
+        if let running = burst.start, now.timeIntervalSince(running) < Flock.hold { return }
         dismissal?.cancel()
-        let start = Date.now
-        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        let flock = Flock(seed: UInt64(start.timeIntervalSinceReferenceDate * 1000))
+        burst.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        burst.flock = Flock(seed: UInt64(now.timeIntervalSinceReferenceDate * 1000))
+        burst.start = now
         let screens = NSScreen.screens
         if panels.count != screens.count || zip(panels, screens).contains(where: { $0.frame != $1.frame }) {
             panels.forEach { $0.orderOut(nil) }
-            panels = screens.map { screen in
-                let panel = NSPanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-                panel.level = .screenSaver
-                panel.isOpaque = false
-                panel.backgroundColor = .clear
-                panel.hasShadow = false
-                panel.ignoresMouseEvents = true
-                panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-                panel.setFrame(screen.frame, display: false)
-                return panel
-            }
+            panels = screens.map(makePanel)
         }
-        for (panel, screen) in zip(panels, screens) {
-            panel.contentView = NSHostingView(rootView: MurmurationView(start: start, screenFrame: screen.frame, flock: flock, reduceMotion: reduceMotion))
-            panel.orderFrontRegardless()
-        }
+        panels.forEach { $0.orderFrontRegardless() }
         dismissal = Task {
             try? await Task.sleep(for: .seconds(Flock.duration + 0.1))
             guard !Task.isCancelled else { return }
+            burst.start = nil
             panels.forEach { $0.orderOut(nil) }
         }
     }
+
+    private func makePanel(on screen: NSScreen) -> NSPanel {
+        let panel = NSPanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.level = .screenSaver
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        panel.setFrame(screen.frame, display: false)
+        panel.contentView = NSHostingView(rootView: MurmurationView(burst: burst, screenFrame: screen.frame))
+        return panel
+    }
+}
+
+@Observable
+private final class Burst {
+    var start: Date?
+    var flock = Flock(seed: 0)
+    var reduceMotion = false
 }
 
 nonisolated struct Flock: Sendable {
@@ -144,20 +157,20 @@ private struct SplitMix: RandomNumberGenerator {
 }
 
 private struct MurmurationView: View {
-    let start: Date
+    let burst: Burst
     let screenFrame: CGRect
-    let flock: Flock
-    let reduceMotion: Bool
 
     var body: some View {
-        TimelineView(.animation) { timeline in
-            let mouse = NSEvent.mouseLocation
-            MurmurationFrame(
-                time: timeline.date.timeIntervalSince(start),
-                center: CGPoint(x: mouse.x - screenFrame.minX, y: screenFrame.maxY - mouse.y),
-                flock: flock,
-                reduceMotion: reduceMotion
-            )
+        TimelineView(.animation(minimumInterval: nil, paused: burst.start == nil)) { timeline in
+            if let start = burst.start {
+                let mouse = NSEvent.mouseLocation
+                MurmurationFrame(
+                    time: timeline.date.timeIntervalSince(start),
+                    center: CGPoint(x: mouse.x - screenFrame.minX, y: screenFrame.maxY - mouse.y),
+                    flock: burst.flock,
+                    reduceMotion: burst.reduceMotion
+                )
+            }
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
@@ -174,7 +187,7 @@ struct MurmurationFrame: View {
         Canvas { context, _ in
             guard time < Flock.duration else { return }
             if reduceMotion {
-                drawHalo(in: &context, at: center, time: time + Flock.converge)
+                drawStillRing(in: &context, at: center, time: time)
                 return
             }
             drawHalo(in: &context, at: center, time: time)
@@ -204,6 +217,17 @@ struct MurmurationFrame: View {
         ink.opacity = opacity
         ink.stroke(shape, with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
         ink.fill(shape, with: .color(.black.opacity(0.85)))
+    }
+
+    private func drawStillRing(in context: inout GraphicsContext, at center: CGPoint, time: Double) {
+        let opacity = min(time / 0.08, 1) * min((Flock.duration - time) / 0.2, 1)
+        guard opacity > 0 else { return }
+        let radius = Flock.ring
+        let ring = Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+        var still = context
+        still.opacity = opacity * 0.9
+        still.stroke(ring, with: .color(.black.opacity(0.4)), lineWidth: 4)
+        still.stroke(ring, with: .color(.white), lineWidth: 2)
     }
 
     private func drawHalo(in context: inout GraphicsContext, at center: CGPoint, time: Double) {
