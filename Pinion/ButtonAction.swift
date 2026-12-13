@@ -1,6 +1,8 @@
 import AppKit
 import CoreGraphics
 
+nonisolated struct MissingEventAccess: Error {}
+
 enum ButtonAction: String, Codable, CaseIterable, Identifiable, Sendable {
     case system
     case findPointer
@@ -52,23 +54,27 @@ enum ButtonAction: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var needsEventAccess: Bool { shortcut != nil }
 
-    @discardableResult
-    func perform() -> Bool {
+    func perform() throws(MissingEventAccess) {
         switch self {
-        case .system: return true
-        case .findPointer: PointerFinder.shared.show()
-        case .missionControl: openMissionControl([])
-        case .appWindows: openMissionControl(["2"])
-        case .showDesktop: openMissionControl(["1"])
-        default:
-            guard let shortcut, CGPreflightPostEventAccess() else { return false }
+        case .system:
+            return
+        case .findPointer:
+            PointerFinder.shared.show()
+        case .missionControl:
+            openMissionControl([])
+        case .appWindows:
+            openMissionControl(["2"])
+        case .showDesktop:
+            openMissionControl(["1"])
+        case .back, .forward, .previousTab, .nextTab, .spotlight, .screenshot, .desktopLeft, .desktopRight:
+            guard let shortcut else { return }
+            guard CGPreflightPostEventAccess() else { throw MissingEventAccess() }
             for down in [true, false] {
                 let event = CGEvent(keyboardEventSource: nil, virtualKey: shortcut.key, keyDown: down)
                 event?.flags = shortcut.flags
                 event?.post(tap: .cghidEventTap)
             }
         }
-        return true
     }
 
     private func openMissionControl(_ arguments: [String]) {

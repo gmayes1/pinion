@@ -22,19 +22,21 @@ final class MouseController {
     private(set) var wheelInverted: Bool?
     private(set) var thumbwheelInverted: Bool?
     private(set) var smoothScrolling: Bool?
-    var scrollSpeed: Double { settings.scrollSpeed ?? SmoothScroller.Tuning().pointsPerDetent }
+    var scrollSpeed: Double { settings.scrollSpeed ?? SmoothScroller.Tuning.standard.pointsPerDetent }
     private(set) var controls: [Control] = []
     private(set) var settings = MouseSettings()
     private(set) var lastError: String?
     private(set) var canPostEvents = CGPreflightPostEventAccess()
+    private var loginItemEnabled = SMAppService.mainApp.status == .enabled
     var launchesAtLogin: Bool {
-        get { SMAppService.mainApp.status == .enabled }
+        get { loginItemEnabled }
         set {
             do {
                 if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             } catch {
                 lastError = error.localizedDescription
             }
+            loginItemEnabled = SMAppService.mainApp.status == .enabled
         }
     }
 
@@ -48,10 +50,13 @@ final class MouseController {
     @ObservationIgnored private var wheelMultiplier = 1
     @ObservationIgnored private var naturalScrolling = true
     @ObservationIgnored private var wakeObserver: (any NSObjectProtocol)?
+    @ObservationIgnored private var reconnectTask: Task<Void, Never>?
+    @ObservationIgnored private var connecting: Task<Void, Never>?
+    @ObservationIgnored private var applying: Task<Void, Never>?
 
     func start() {
         guard receivers == nil else { return }
-        naturalScrolling = UserDefaults(suiteName: UserDefaults.globalDomain)?.object(forKey: "com.apple.swipescrolldirection") as? Bool ?? true
+        naturalScrolling = Self.systemNaturalScrolling
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reconnectSoon() }
         }
@@ -60,6 +65,10 @@ final class MouseController {
     }
 
     var isConnected: Bool { status == .connected }
+
+    private static var systemNaturalScrolling: Bool {
+        UserDefaults(suiteName: UserDefaults.globalDomain)?.object(forKey: "com.apple.swipescrolldirection") as? Bool ?? true
+    }
 
     var needsEventAccess: Bool {
         !canPostEvents && (settings.smoothScrolling == true || (Array(settings.buttons.values) + Array((settings.swipes ?? [:]).values)).contains(where: \.needsEventAccess))
@@ -73,7 +82,15 @@ final class MouseController {
     }
 
     private func run(_ action: ButtonAction?) {
-        guard let action, !action.perform() else { return }
+        guard let action else { return }
+        do {
+            try action.perform()
+        } catch {
+            fail(action)
+        }
+    }
+
+    private func fail(_ action: ButtonAction) {
         canPostEvents = false
         lastError = "\(action.title) needs permission to send keystrokes. Turn on Pinion in System Settings › Privacy & Security › Accessibility."
         log.error("\(action.rawValue, privacy: .public) skipped: no permission to post events")
@@ -81,26 +98,37 @@ final class MouseController {
 
     func refresh() {
         canPostEvents = CGPreflightPostEventAccess()
-        naturalScrolling = UserDefaults(suiteName: UserDefaults.globalDomain)?.object(forKey: "com.apple.swipescrolldirection") as? Bool ?? true
+        naturalScrolling = Self.systemNaturalScrolling
+        loginItemEnabled = SMAppService.mainApp.status == .enabled
         guard let device, isConnected else { return }
         enqueue { await self.readState(from: device) }
     }
 
     func setDPI(_ value: Int) {
         let value = dpiRange?.nearest(to: value) ?? value
+        dpi = value
         update { $0.dpi = value }
     }
 
     func setSmartShift(enabled: Bool? = nil, threshold: Int? = nil) {
         let current = settings.smartShift ?? .init(enabled: smartShift?.enabled ?? true, threshold: Int(smartShift?.threshold ?? 10))
-        update { $0.smartShift = .init(enabled: enabled ?? current.enabled, threshold: threshold ?? current.threshold) }
+        let wanted = MouseSettings.SmartShiftSetting(enabled: enabled ?? current.enabled, threshold: threshold ?? current.threshold)
+        if smartShift != nil { smartShift = SmartShift(wanted) }
+        update { $0.smartShift = wanted }
     }
 
-    func setWheelInverted(_ value: Bool) { update { $0.wheelInverted = value } }
+    func setWheelInverted(_ value: Bool) {
+        if wheelInverted != nil { wheelInverted = value }
+        update { $0.wheelInverted = value }
+    }
 
-    func setThumbwheelInverted(_ value: Bool) { update { $0.thumbwheelInverted = value } }
+    func setThumbwheelInverted(_ value: Bool) {
+        if thumbwheelInverted != nil { thumbwheelInverted = value }
+        update { $0.thumbwheelInverted = value }
+    }
 
     func setSmoothScrolling(_ value: Bool) {
+        if smoothScrolling != nil { smoothScrolling = value }
         update { $0.smoothScrolling = value }
         if value, !canPostEvents { requestEventAccess() }
     }
@@ -195,11 +223,11 @@ final class MouseController {
                     await link.open()
                     listen(to: link)
                     connectIfIdle(over: link)
-                case .deviceRemoved:
-                    await link?.close()
-                    link = nil
-                    device = nil
-                    status = .searching
+                case .deviceRemoved(let reference):
+                    guard let link, link.client.deviceReference == reference else { continue }
+                    log.notice("receiver removed")
+                    await link.close()
+                    disconnect()
                 @unknown default:
                     break
                 }
@@ -207,6 +235,25 @@ final class MouseController {
         } catch {
             status = .failed(error.localizedDescription)
         }
+    }
+
+    private func disconnect() {
+        link = nil
+        device = nil
+        status = .searching
+        connecting?.cancel()
+        reconnectTask?.cancel()
+        battery = nil
+        dpiRange = nil
+        dpi = nil
+        smartShift = nil
+        wheelInverted = nil
+        thumbwheelInverted = nil
+        smoothScrolling = nil
+        controls = []
+        pressed = []
+        travel = nil
+        scroller.stop()
     }
 
     private func connect(over link: Link) async {
@@ -245,7 +292,7 @@ final class MouseController {
                 try await device.setDPI(dpi)
             }
             if let shift = settings.smartShift, device.supports(.smartShift) {
-                try await device.setSmartShift(SmartShift(freeSpin: false, threshold: shift.enabled ? UInt8(clamping: shift.threshold) : SmartShift.alwaysRatchet))
+                try await device.setSmartShift(SmartShift(shift))
             }
             if device.supports(.hiResWheel), settings.wheelInverted != nil || settings.smoothScrolling != nil {
                 let smooth = settings.smoothScrolling ?? false
@@ -259,7 +306,7 @@ final class MouseController {
                 scroller.detentUnits = Double(wheelMultiplier)
                 if !smooth { scroller.stop() }
             }
-            scroller.tuning.pointsPerDetent = settings.scrollSpeed ?? SmoothScroller.Tuning().pointsPerDetent
+            scroller.tuning.pointsPerDetent = settings.scrollSpeed ?? SmoothScroller.Tuning.standard.pointsPerDetent
             if let inverted = settings.thumbwheelInverted, device.supports(.thumbwheel) {
                 try await device.setThumbwheelInverted(inverted)
             }
@@ -368,10 +415,6 @@ final class MouseController {
             break
         }
     }
-
-    @ObservationIgnored private var reconnectTask: Task<Void, Never>?
-    @ObservationIgnored private var connecting: Task<Void, Never>?
-    @ObservationIgnored private var applying: Task<Void, Never>?
 
     private func reconnectSoon() {
         reconnectTask?.cancel()
