@@ -52,7 +52,7 @@ final class MouseController {
     @ObservationIgnored private var naturalScrolling = true
     @ObservationIgnored private var wakeObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
-    @ObservationIgnored private var connecting: Task<Void, Never>?
+    @ObservationIgnored private var connecting: (link: Link, task: Task<Void, Never>)?
     @ObservationIgnored private var applying: Task<Void, Never>?
 
     func start() {
@@ -202,12 +202,14 @@ final class MouseController {
     }
 
     private func connectIfIdle(over link: Link, after delay: Duration = .zero) {
-        guard connecting == nil else { return }
-        connecting = Task {
-            defer { connecting = nil }
+        if let connecting, connecting.link === link { return }
+        connecting?.task.cancel()
+        let task = Task {
             if delay > .zero { try? await Task.sleep(for: delay) }
-            if device == nil, self.link === link { await connect(over: link) }
+            if !Task.isCancelled, device == nil, self.link === link { await connect(over: link) }
+            if connecting?.link === link { connecting = nil }
         }
+        connecting = (link, task)
     }
 
     private func watchReceivers() async {
@@ -218,11 +220,19 @@ final class MouseController {
                 switch note {
                 case .deviceMatched(let reference):
                     log.notice("receiver matched")
-                    guard link == nil, let client = HIDDeviceClient(deviceReference: reference) else { continue }
+                    guard link == nil else {
+                        log.notice("receiver matched while another is open, ignoring it")
+                        continue
+                    }
+                    guard let client = HIDDeviceClient(deviceReference: reference) else {
+                        log.error("receiver matched but could not be opened")
+                        continue
+                    }
                     let link = Link(client: client)
                     self.link = link
                     await link.open()
                     listen(to: link)
+                    await link.enableConnectionNotifications()
                     connectIfIdle(over: link)
                 case .deviceRemoved(let reference):
                     guard let link, link.client.deviceReference == reference else { continue }
@@ -242,7 +252,8 @@ final class MouseController {
         link = nil
         device = nil
         status = .searching
-        connecting?.cancel()
+        connecting?.task.cancel()
+        connecting = nil
         reconnectTask?.cancel()
         battery = nil
         dpiRange = nil
@@ -259,9 +270,12 @@ final class MouseController {
     }
 
     private func connect(over link: Link) async {
+        log.notice("looking for a mouse on the receiver")
         for index: UInt8 in 1...6 {
+            guard !Task.isCancelled, self.link === link else { return }
             do {
                 let candidate = try await Device.connect(link: link, index: index)
+                guard !Task.isCancelled, self.link === link else { return }
                 guard candidate.kind == .mouse || candidate.kind == .trackball else { continue }
                 device = candidate
                 settings = MouseSettings.load(for: candidate.name)
@@ -361,6 +375,7 @@ final class MouseController {
     private func handle(_ message: Message) {
         guard let device else {
             if message.subID == 0x41, message.payload[0] & 0x40 == 0, let link {
+                log.notice("a device linked to the receiver on slot \(message.device)")
                 connectIfIdle(over: link, after: .milliseconds(600))
             }
             return
