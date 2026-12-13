@@ -2,11 +2,11 @@ import AppKit
 import SwiftUI
 
 enum MenuBarIcon {
-    static func image(level: Double?, charging: Bool, label: String? = nil) -> NSImage {
+    static func image(connected: Bool, charging: Bool, label: String? = nil) -> NSImage {
         let view = HStack(spacing: 2) {
-            Image(systemName: level == nil ? "computermouse" : "computermouse.fill")
+            Image(systemName: connected ? "computermouse.fill" : "computermouse")
                 .font(.system(size: 15, weight: .semibold))
-                .opacity(level == nil ? 0.5 : 1)
+                .opacity(connected ? 1 : 0.5)
             if charging {
                 Image(systemName: "bolt.fill").font(.system(size: 9, weight: .bold))
             }

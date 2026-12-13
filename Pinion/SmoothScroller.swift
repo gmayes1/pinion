@@ -4,13 +4,15 @@ import QuartzCore
 
 final class SmoothScroller: NSObject {
     nonisolated struct Tuning: Equatable {
+        static let standard = Tuning()
+
         var pointsPerDetent: Double = 48
         var smoothing: Double = 0.22
         var accelerationRate: Double = 16
         var maximumGain: Double = 4
     }
 
-    var tuning = Tuning()
+    var tuning = Tuning.standard
     var detentUnits: Double = 1
 
     private var remaining: Double = 0
@@ -39,14 +41,26 @@ final class SmoothScroller: NSObject {
         link = nil
     }
 
+    nonisolated static func step(remaining: Double, smoothing: Double, frameInterval: Double) -> Double {
+        guard abs(remaining) >= 0.5 else { return remaining }
+        let frames = max(frameInterval, 0) * 60
+        return remaining * min(1 - pow(1 - smoothing, frames), 1)
+    }
+
     private func start() {
         guard link == nil else { return }
-        link = NSScreen.main?.displayLink(target: self, selector: #selector(tick))
+        let pointer = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens.first
+        guard let screen else {
+            remaining = 0
+            return
+        }
+        link = screen.displayLink(target: self, selector: #selector(tick))
         link?.add(to: .main, forMode: .common)
     }
 
     @objc private func tick(_ link: CADisplayLink) {
-        let step = abs(remaining) < 0.5 ? remaining : remaining * tuning.smoothing
+        let step = Self.step(remaining: remaining, smoothing: tuning.smoothing, frameInterval: link.targetTimestamp - link.timestamp)
         remaining -= step
         carry += step
         let whole = carry.rounded(.towardZero)
