@@ -128,12 +128,16 @@ private struct ButtonsSection: View {
         if !mouse.controls.isEmpty {
             Section("Buttons") {
                 ForEach(mouse.controls) { control in
-                    Picker(control.id == Control.gestureButton ? "Gesture button: tap" : control.name, selection: $mouse[actionFor: control]) {
+                    Picker(
+                        control.id == Control.gestureButton ? "Gesture button: tap" : control.name,
+                        selection: $mouse[actionFor: control]
+                    ) {
                         ForEach(ButtonAction.allCases) { Text($0.title).tag($0) }
                     }
                     if control.id == Control.gestureButton {
                         ForEach(SwipeDirection.allCases) { direction in
-                            Picker("Hold and swipe \(direction.rawValue)", selection: $mouse[swipeActionFor: direction]) {
+                            Picker("Hold and swipe \(direction.rawValue)", selection: $mouse[swipeActionFor: direction])
+                            {
                                 Text("Nothing").tag(ButtonAction.system)
                                 ForEach(ButtonAction.allCases.filter { $0 != .system }) { Text($0.title).tag($0) }
                             }
@@ -183,7 +187,10 @@ private struct DPISlider: View {
         let index = position ?? Double(range.values.firstIndex(of: range.nearest(to: dpi)) ?? 0)
         LabeledContent("Speed") {
             HStack {
-                Slider(value: Binding(get: { index }, set: { position = $0.rounded() }), in: 0...Double(range.values.count - 1)) { editing in
+                Slider(
+                    value: Binding(get: { index }, set: { position = $0.rounded() }),
+                    in: 0...Double(range.values.count - 1)
+                ) { editing in
                     if !editing, let position {
                         commit(range.values[Int(position.rounded())])
                         self.position = nil
@@ -206,7 +213,8 @@ private struct ThresholdSlider: View {
     var body: some View {
         LabeledContent("Free-spin threshold") {
             HStack {
-                Slider(value: Binding(get: { value ?? Double(threshold) }, set: { value = $0.rounded() }), in: 1...50) { editing in
+                Slider(value: Binding(get: { value ?? Double(threshold) }, set: { value = $0.rounded() }), in: 1...50) {
+                    editing in
                     if !editing, let value {
                         commit(Int(value))
                         self.value = nil

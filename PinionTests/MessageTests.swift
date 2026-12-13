@@ -1,4 +1,5 @@
 import Testing
+
 @testable import Pinion
 
 struct MessageTests {
@@ -25,7 +26,9 @@ struct MessageTests {
 
     @Test func `connection and feature events are notifications`() throws {
         #expect(try #require(Message(report: [0x10, 3, 0x41, 0x0C, 0x02, 0x34, 0xB0])).isNotification)
-        #expect(try #require(Message(report: [0x11, 3, 0x09, 0x00, 0, 0xC3] + Array(repeating: 0, count: 14))).isNotification)
+        #expect(
+            try #require(Message(report: [0x11, 3, 0x09, 0x00, 0, 0xC3] + Array(repeating: 0, count: 14)))
+                .isNotification)
     }
 
     @Test func `DPI list expands step ranges`() {
@@ -41,7 +44,8 @@ struct MessageTests {
     }
 
     @Test func `pressed diverted buttons are decoded`() throws {
-        let event = try #require(Message(report: [0x11, 3, 0x09, 0x00, 0x00, 0xC3, 0x00, 0x53] + Array(repeating: 0, count: 12)))
+        let event = try #require(
+            Message(report: [0x11, 3, 0x09, 0x00, 0x00, 0xC3, 0x00, 0x53] + Array(repeating: 0, count: 12)))
         #expect(Device.pressedControls(event) == [0xC3, 0x53])
     }
 
@@ -53,7 +57,8 @@ struct MessageTests {
     }
 
     @Test func `raw motion decodes signed deltas`() throws {
-        let event = try #require(Message(report: [0x11, 3, 0x09, 0x10, 0xFF, 0xF6, 0x00, 0x05] + Array(repeating: 0, count: 12)))
+        let event = try #require(
+            Message(report: [0x11, 3, 0x09, 0x10, 0xFF, 0xF6, 0x00, 0x05] + Array(repeating: 0, count: 12)))
         #expect(Device.rawMotion(event) == (-10, 5))
     }
 

@@ -82,6 +82,7 @@ enum ButtonAction: String, Codable, CaseIterable, Identifiable, Sendable {
         configuration.arguments = arguments
         configuration.activates = false
         configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: URL(filePath: "/System/Applications/Mission Control.app"), configuration: configuration)
+        NSWorkspace.shared.openApplication(
+            at: URL(filePath: "/System/Applications/Mission Control.app"), configuration: configuration)
     }
 }

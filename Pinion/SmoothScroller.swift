@@ -50,7 +50,9 @@ final class SmoothScroller: NSObject {
     private func start() {
         guard link == nil else { return }
         let pointer = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens.first
+        let screen =
+            NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main
+            ?? NSScreen.screens.first
         guard let screen else {
             remaining = 0
             return
@@ -60,7 +62,8 @@ final class SmoothScroller: NSObject {
     }
 
     @objc private func tick(_ link: CADisplayLink) {
-        let step = Self.step(remaining: remaining, smoothing: tuning.smoothing, frameInterval: link.targetTimestamp - link.timestamp)
+        let step = Self.step(
+            remaining: remaining, smoothing: tuning.smoothing, frameInterval: link.targetTimestamp - link.timestamp)
         remaining -= step
         carry += step
         let whole = carry.rounded(.towardZero)
@@ -74,7 +77,10 @@ final class SmoothScroller: NSObject {
     }
 
     private func post(_ points: Int32) {
-        guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: points, wheel2: 0, wheel3: 0) else { return }
+        guard
+            let event = CGEvent(
+                scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: points, wheel2: 0, wheel3: 0)
+        else { return }
         event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
         event.post(tap: .cghidEventTap)
     }

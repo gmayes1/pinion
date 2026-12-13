@@ -33,7 +33,9 @@ struct MouseSettings: Codable, Equatable {
         do {
             return try JSONDecoder().decode(MouseSettings.self, from: data)
         } catch {
-            log.error("settings for \(device, privacy: .public) could not be read, using defaults: \(String(describing: error), privacy: .public)")
+            log.error(
+                "settings for \(device, privacy: .public) could not be read, using defaults: \(String(describing: error), privacy: .public)"
+            )
             return MouseSettings()
         }
     }
@@ -42,7 +44,9 @@ struct MouseSettings: Codable, Equatable {
         do {
             UserDefaults.standard.set(try JSONEncoder().encode(self), forKey: Self.key(device))
         } catch {
-            Self.log.error("settings for \(device, privacy: .public) could not be saved: \(String(describing: error), privacy: .public)")
+            Self.log.error(
+                "settings for \(device, privacy: .public) could not be saved: \(String(describing: error), privacy: .public)"
+            )
         }
     }
 

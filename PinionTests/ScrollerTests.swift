@@ -1,4 +1,5 @@
 import Testing
+
 @testable import Pinion
 
 struct ScrollerTests {
@@ -12,7 +13,8 @@ struct ScrollerTests {
         let elapsed = 0.25
         var remaining = 1000.0
         for _ in 0..<Int((elapsed * hertz).rounded()) {
-            remaining -= SmoothScroller.step(remaining: remaining, smoothing: 0.22, frameInterval: elapsed / (elapsed * hertz).rounded())
+            remaining -= SmoothScroller.step(
+                remaining: remaining, smoothing: 0.22, frameInterval: elapsed / (elapsed * hertz).rounded())
         }
         var reference = 1000.0
         for _ in 0..<Int(elapsed * 60) {

@@ -8,11 +8,11 @@
 
 /* Begin PBXBuildFile section */
 		0999299208A7789F62BDC443 /* PointerFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82E76D2B60BD631865E9CF4E /* PointerFinder.swift */; };
+		193E156BEEB987917DF3E4BF /* SnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA96E98353F58B879B14CA5D /* SnapshotTests.swift */; };
 		3261C828215BA5F31C3BE804 /* ScrollerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DFD8F5EEC7FCDAE842E500F /* ScrollerTests.swift */; };
 		50C2C1234B62F5AFB8F926BC /* Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D07C2B3AB959BA6FEA7A4E8 /* Device.swift */; };
 		54E2C20012BB9452D21844C7 /* SmoothScroller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35FB9B94BD07985E16286029 /* SmoothScroller.swift */; };
 		63075C0F23D2D7AEECE65A4D /* Message.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB59369354311D752B44291E /* Message.swift */; };
-		8AE8F29A487F7D41BA9969D2 /* IconSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 097DFB4B49AB96B236D56833 /* IconSnapshot.swift */; };
 		93F6CBED77B7BEB335F37786 /* MouseController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80C171CEEF863E7A696EBA8A /* MouseController.swift */; };
 		A244AD9D35F03AFD776DE578 /* MenuBarIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E55DEA663B24F675D5D2AD3 /* MenuBarIcon.swift */; };
 		B2F0D91D9DA5FF2DBC0D3C95 /* PinionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C125509F549977C83770784 /* PinionApp.swift */; };
@@ -21,6 +21,7 @@
 		D20427814A1540C27D3F5F66 /* ButtonAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8678D9CFF40EEA2F229F4E16 /* ButtonAction.swift */; };
 		D4154090907402AEE101745E /* Features.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FA8C9241A059AC31F500944 /* Features.swift */; };
 		D997FD63756B208E7CAE3224 /* Link.swift in Sources */ = {isa = PBXBuildFile; fileRef = E51AEC820AE0A62ACF7BDA10 /* Link.swift */; };
+		E522D6C224139D99B844BCDC /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = D3369906E0B1AB8330EF3125 /* SnapshotTesting */; };
 		F966DA0B4937A70E0EA83104 /* MousePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5FCD167B91A81FBF58D8358 /* MousePanel.swift */; };
 /* End PBXBuildFile section */
 
@@ -35,7 +36,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		097DFB4B49AB96B236D56833 /* IconSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconSnapshot.swift; sourceTree = "<group>"; };
 		179C11A32A1A9BA812333EBB /* MessageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageTests.swift; sourceTree = "<group>"; };
 		1FA8C9241A059AC31F500944 /* Features.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features.swift; sourceTree = "<group>"; };
 		290981CAED0B3B2CF9C38A4C /* PinionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PinionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -49,19 +49,31 @@
 		80C171CEEF863E7A696EBA8A /* MouseController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MouseController.swift; sourceTree = "<group>"; };
 		82E76D2B60BD631865E9CF4E /* PointerFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PointerFinder.swift; sourceTree = "<group>"; };
 		8678D9CFF40EEA2F229F4E16 /* ButtonAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtonAction.swift; sourceTree = "<group>"; };
+		AA96E98353F58B879B14CA5D /* SnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTests.swift; sourceTree = "<group>"; };
 		C0E6CAAA5A4CAF47DFB09711 /* Pinion.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pinion.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DB59369354311D752B44291E /* Message.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Message.swift; sourceTree = "<group>"; };
 		E51AEC820AE0A62ACF7BDA10 /* Link.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Link.swift; sourceTree = "<group>"; };
 		F5FCD167B91A81FBF58D8358 /* MousePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MousePanel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFrameworksBuildPhase section */
+		15EB961729A79B267EA0711D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E522D6C224139D99B844BCDC /* SnapshotTesting in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
 /* Begin PBXGroup section */
 		465CF7B3F4CBC0C59AE57BA5 /* PinionTests */ = {
 			isa = PBXGroup;
 			children = (
-				097DFB4B49AB96B236D56833 /* IconSnapshot.swift */,
 				179C11A32A1A9BA812333EBB /* MessageTests.swift */,
 				3DFD8F5EEC7FCDAE842E500F /* ScrollerTests.swift */,
+				AA96E98353F58B879B14CA5D /* SnapshotTests.swift */,
 			);
 			path = PinionTests;
 			sourceTree = "<group>";
@@ -120,6 +132,7 @@
 			buildConfigurationList = CF88A0438CAFA6E10D8E5E8C /* Build configuration list for PBXNativeTarget "PinionTests" */;
 			buildPhases = (
 				BF0D84456A012D37D472F3C6 /* Sources */,
+				15EB961729A79B267EA0711D /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -128,6 +141,7 @@
 			);
 			name = PinionTests;
 			packageProductDependencies = (
+				D3369906E0B1AB8330EF3125 /* SnapshotTesting */,
 			);
 			productName = PinionTests;
 			productReference = 290981CAED0B3B2CF9C38A4C /* PinionTests.xctest */;
@@ -177,6 +191,9 @@
 			);
 			mainGroup = 4E341380AB6E525BD492BB3F;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				E1945623A292DC332D04A0E3 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 8B9F67D4F9A586EE7B6078A3 /* Products */;
 			projectDirPath = "";
@@ -193,9 +210,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8AE8F29A487F7D41BA9969D2 /* IconSnapshot.swift in Sources */,
 				C4E04BE3C97C94F064EACE82 /* MessageTests.swift in Sources */,
 				3261C828215BA5F31C3BE804 /* ScrollerTests.swift in Sources */,
+				193E156BEEB987917DF3E4BF /* SnapshotTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -461,6 +478,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		E1945623A292DC332D04A0E3 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.19.7;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		D3369906E0B1AB8330EF3125 /* SnapshotTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E1945623A292DC332D04A0E3 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
+			productName = SnapshotTesting;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 2ED6272C4C3C5E9E7B04AF36 /* Project object */;
 }
