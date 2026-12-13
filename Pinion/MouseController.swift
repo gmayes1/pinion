@@ -48,6 +48,7 @@ final class MouseController {
     @ObservationIgnored private var travel: (dx: Int, dy: Int)?
     @ObservationIgnored private let scroller = SmoothScroller()
     @ObservationIgnored private var wheelMultiplier = 1
+    @ObservationIgnored private var wheelDiverted = false
     @ObservationIgnored private var naturalScrolling = true
     @ObservationIgnored private var wakeObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
@@ -250,6 +251,7 @@ final class MouseController {
         wheelInverted = nil
         thumbwheelInverted = nil
         smoothScrolling = nil
+        wheelDiverted = false
         controls = []
         pressed = []
         travel = nil
@@ -302,6 +304,7 @@ final class MouseController {
                 mode.highResolution = smooth
                 mode.inverted = smooth ? false : (settings.wheelInverted ?? mode.inverted)
                 if mode != original { try await device.setWheelMode(mode) }
+                wheelDiverted = mode.diverted
                 wheelMultiplier = try await device.wheelCapability().multiplier
                 scroller.detentUnits = Double(wheelMultiplier)
                 if !smooth { scroller.stop() }
@@ -339,6 +342,7 @@ final class MouseController {
         if device.supports(.hiResWheel), (try? await device.wheelCapability())?.canInvert == true, let mode = try? await device.wheelMode() {
             wheelInverted = mode.diverted ? (settings.wheelInverted ?? false) : mode.inverted
             smoothScrolling = mode.diverted
+            wheelDiverted = mode.diverted
         }
         if device.supports(.thumbwheel) { thumbwheelInverted = try? await device.thumbwheelInverted() }
         log.notice("state battery=\(self.battery?.percent ?? -1) dpi=\(self.dpi ?? -1) range=\(self.dpiRange?.minimum ?? -1)-\(self.dpiRange?.maximum ?? -1) smartShift=\(String(describing: self.smartShift), privacy: .public) wheelInverted=\(String(describing: self.wheelInverted), privacy: .public) thumbInverted=\(String(describing: self.thumbwheelInverted), privacy: .public) controls=\(self.controls.map(\.name).joined(separator: ","), privacy: .public)")
@@ -350,6 +354,7 @@ final class MouseController {
             for await message in link.notifications {
                 handle(message)
             }
+            if self.link === link { disconnect() }
         }
     }
 
@@ -398,7 +403,7 @@ final class MouseController {
             }
             pressed = now
         case .hiResWheel where message.function == 0:
-            guard smoothScrolling == true else { break }
+            guard wheelDiverted else { break }
             guard canPostEvents || CGPreflightPostEventAccess() else {
                 lastError = "Smooth scrolling needs permission to send scroll events. Turn on Pinion in System Settings › Privacy & Security › Accessibility."
                 break

@@ -7,14 +7,15 @@ struct ScrollerTests {
         #expect(abs(step - 22) < 0.0001)
     }
 
-    @Test(arguments: [120.0, 240.0, 30.0])
+    @Test(arguments: [120.0, 144.0, 240.0, 30.0])
     func `scrolling settles at the same speed at any refresh rate`(hertz: Double) {
-        var remaining = 100.0
-        for _ in 0..<Int(hertz / 10) {
-            remaining -= SmoothScroller.step(remaining: remaining, smoothing: 0.22, frameInterval: 1 / hertz)
+        let elapsed = 0.25
+        var remaining = 1000.0
+        for _ in 0..<Int((elapsed * hertz).rounded()) {
+            remaining -= SmoothScroller.step(remaining: remaining, smoothing: 0.22, frameInterval: elapsed / (elapsed * hertz).rounded())
         }
-        var reference = 100.0
-        for _ in 0..<6 {
+        var reference = 1000.0
+        for _ in 0..<Int(elapsed * 60) {
             reference -= SmoothScroller.step(remaining: reference, smoothing: 0.22, frameInterval: 1.0 / 60)
         }
         #expect(abs(remaining - reference) < 0.0001)
