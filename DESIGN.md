@@ -10,7 +10,7 @@ spacing:
 
 Pinion is a menu bar icon and one panel. It should look like part of macOS, so it uses system controls and colors and defines none of its own.
 
-Layout follows Apple's [Human Interface Guidelines: Layout](https://developer.apple.com/design/human-interface-guidelines/layout), as revised on 9 September 2026. Read this file before changing anything people see. If it and Apple's page disagree, Apple's page wins: fix this file in the same change.
+This file takes Apple's [Human Interface Guidelines: Layout](https://developer.apple.com/design/human-interface-guidelines/layout), as revised on 9 September 2026, and settles what it means for Pinion. Read it before changing anything people see. If it and Apple's page disagree, Apple's page wins: fix this file in the same change.
 
 ## Structure
 
@@ -19,46 +19,40 @@ Layout follows Apple's [Human Interface Guidelines: Layout](https://developer.ap
 - A control appears only when the mouse supports it, and a dependent slider appears under the switch that turns it on.
 - `PointerFinder` draws over the whole screen, never takes clicks, and shows a still ring with Reduce Motion on.
 
-## Layout rules
+## Part by part
 
-### Hierarchy
+| Part | What leads | Rule |
+|---|---|---|
+| Menu bar icon | The mouse | A number appears only when the battery is low, because a number that is always there stops being read |
+| Header | The mouse's name, then its state in words | Battery at the trailing edge. It turns red at 10% and always shows the number |
+| Pointer | Speed | First, because it is what people change most |
+| Scrolling | SmartShift, then smooth scrolling, then direction | A slider sits under the switch that turns it on, and leaves with it |
+| Buttons | One menu per button, in the order they sit on the mouse | The gesture button's four swipes come straight after its tap |
+| Footer | A permission that's missing, then an error, then Show Clicks | Open at Login at leading, Quit at trailing |
 
-- Put the most important thing near the top and the leading edge. Use leading and trailing, never left and right, so right-to-left languages work.
-- Group related items with space first, then a shape or a separator. Align items to each other, and indent to show what belongs to what.
-- Show the essentials and let people open the rest. Make it obvious when there is more to see.
-- Controls float above content. Set them apart with Liquid Glass and a scroll edge effect, not with a solid or half-transparent bar behind them.
-- Let backgrounds and full-screen art run to every edge, under bars and sidebars. Use `backgroundExtensionEffect()` where a sidebar would cover part of a picture.
+- **Problems come before preferences.** If the receiver is missing or the mouse is asleep, the header says what to do and the sections leave. Don't show controls that can't work.
+- **Hide what the mouse can't do.** Don't gray it out: the person can't add a thumb wheel.
+- **One column, 340 pt wide.** A new control is a row in one of the three sections. A fourth section means the panel is doing too much.
+- **The panel hangs from the menu bar**, so its footer is always on screen and may hold Quit. An ordinary window may not put controls at its bottom.
+- **When it's taller than the display,** the header and footer stay and the form scrolls between them.
+- **The system's own controls bring their own glass and colors.** Don't add a background, a tint or a border.
+- **Long words:** a label wraps to a second line before its slider or menu shrinks.
+- **Right to left:** everything mirrors, except speed and scrolling sliders' meaning: more is always toward the trailing end.
+- **`PointerFinder`** draws over everything, so it never takes a click, never stays, and never covers the pointer itself.
 
-### Adaptability
-
-- Choose a layout from the size classes and the space available. Never choose it from the device model, the idiom, the screen size or the orientation.
-- Handle all four combinations of regular and compact width and height.
-- Keep every feature at every size. A smaller size may show less at once, but it can't remove something.
-- Keep content and controls inside the safe areas and the system margins. Only backgrounds ignore them.
-- Use text styles or `@ScaledMetric` so text follows Dynamic Type. As text grows, side-by-side items stack and rows get taller. Nothing is cut off.
-- Scale art to fill without changing its proportions, and keep the important part in view.
-
-### Mac
-
-- Don't put controls or critical information at the bottom of a window. People often move windows so the bottom edge is off the screen.
-- Don't draw anything important behind the camera housing.
-- Windows resize freely. Give each one a sensible minimum and let its content use the extra space.
-- A menu bar panel hangs from the top of the screen, so its footer stays visible and may hold Quit. This doesn't extend to ordinary windows.
+**Adding a setting?** Ask whether it changes what the hand feels. If it does, it goes in the section for that part of the mouse. If not, it probably doesn't belong in Pinion.
 
 ## Before you finish
 
-1. Preview the smallest and the largest window or device, in light and dark where both exist.
-2. Preview the default, the largest standard and the largest accessibility text sizes.
-3. Preview a right-to-left language and a long one, such as Arabic and German.
-4. Check that nothing important sits outside the safe area and nothing is cut off.
-5. Keep layout arithmetic (columns, minimum widths, breakpoints) in pure functions, so it can be proved for every size instead of sampled. A proof covers the sums. It doesn't replace looking at the screen.
-6. When you fix a known gap, delete it from the list below. When you leave a new one, add it.
-
-`PinionTests/SnapshotTests.swift` holds pictures of the icon and the pointer animation. Update them on purpose, never just to make a test pass.
+1. Open the panel with a full-featured mouse, a basic one, one asleep, and no receiver.
+2. Open it on the smallest display with the gesture button's swipes showing.
+3. Try German and Arabic.
+4. `PinionTests/SnapshotTests.swift` holds pictures of the icon and the pointer animation. Update them on purpose, never just to make a test pass.
+5. When you fix a known gap, delete it from the list below. When you leave a new one, add it.
 
 ## Known gaps
 
 Found by reading the code on 25 December 2026. Not yet fixed. Line numbers will drift.
 
-- The panel's scrolling is off (`Pinion/MousePanel.swift:19`) and its height follows its content. A mouse with many buttons on a short display could run past the bottom of the screen. This hasn't been tried.
+- The panel's scrolling is off (`Pinion/MousePanel.swift:19`) and its height follows its content. The scrolling form described above is not built yet, so a mouse with many buttons on a short display could run past the bottom of the screen. This hasn't been tried.
 - The panel's width is fixed (`Pinion/MousePanel.swift:25`), as are the value columns (`Pinion/MousePanel.swift:202`, `Pinion/MousePanel.swift:226`). Long translations and larger text haven't been checked.
